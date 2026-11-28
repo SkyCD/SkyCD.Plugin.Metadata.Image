@@ -24,7 +24,7 @@ Open **Options → Plugins → Browse** in SkyCD 3. Search for **Image Preview a
 - [GIMP XCF (`.xcf`)](https://developer.gimp.org/core/standards/xcf/)
 - [Krita documents (`.kra`)](https://docs.krita.org/en/general_concepts/file_formats/file_kra.html)
 - [OpenRaster (`.ora`)](https://www.openraster.org/)
-- [Clip Studio Paint (`.clip`)](https://help.clip-studio.com/en-us/manual_en/210_file/File_formats.htm)
+- [Clip Studio Paint (`.clip`)](https://help.clip-studio.com/en-us/manual_en/210_file/Save_file.htm)
 - [Affinity documents and templates (`.afphoto`, `.afdesign`, `.afpub`, `.aftemplate`)](https://affinity.help/)
 
 ## Run the tests
