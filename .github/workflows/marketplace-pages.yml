@@ -11,17 +11,42 @@ on:
     types: [completed]
   workflow_dispatch:
 
+concurrency:
+  group: marketplace-feed-${{ github.repository }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
-  publish:
+  generate:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_dispatch' || startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      # This revision supports the SkyCD installer's 128 MiB limit.
+      - uses: SkyCD/marketplace-feed-action@68d4cbeaa33062cae7735060f92cad85cf9cacc1
+        with:
+          display-name: Image Preview and Metadata
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: generate
+    runs-on: ubuntu-latest
+    permissions:
       pages: write
       id-token: write
-    uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@v1.2.1
-    with:
-      publish: true
-      display-name: 'Image Preview and Metadata'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
