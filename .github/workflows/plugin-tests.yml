@@ -45,6 +45,24 @@ jobs:
             dotnet test $suite.FullName --configuration Release --results-directory $results --logger trx
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
+      - name: Verify SVGZ from the installed package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $pluginId = $env:GITHUB_REPOSITORY.Split('/')[-1]
+          $packageDirectory = Join-Path $env:RUNNER_TEMP 'image-package'
+          dotnet pack "src/$pluginId/$pluginId.csproj" --configuration Release --no-build --output $packageDirectory
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          $package = Get-ChildItem $packageDirectory -Filter '*.nupkg' | Select-Object -First 1
+          $installDirectory = Join-Path $packageDirectory 'installed'
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($package.FullName, $installDirectory)
+          $entry = Get-ChildItem "$installDirectory/lib" -Recurse -Filter "$pluginId.dll" | Select-Object -First 1
+          if (-not $entry) { throw 'The packaged Image plugin entry DLL is missing.' }
+          $env:SKYCD_IMAGE_PACKAGE_ENTRY = $entry.FullName
+
+          dotnet test "tests/$pluginId.Tests/$pluginId.Tests.csproj" --configuration Release --no-build --filter FullyQualifiedName~PackagedSvgzTests --results-directory "$env:RUNNER_TEMP/plugin-test-results" --logger 'trx;LogFileName=packaged-svgz.trx'
+          exit $LASTEXITCODE
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
