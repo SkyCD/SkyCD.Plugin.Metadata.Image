@@ -55,6 +55,24 @@ public sealed class ContainerImageTests
         Assert.Equal("psb", Field(psb, "Format").Text);
     }
 
+    [Fact]
+    public async Task PhotoshopRendersTheFlattenedCompositeWithoutAnEmbeddedThumbnail()
+    {
+        const int width = 64;
+        const int height = 42;
+        const int pixelCount = width * height;
+        const int compositeOffset = 40;
+        var bytes = PhotoshopHeader(1, compositeOffset + 3 * pixelCount);
+        BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(14), height);
+        BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(18), width);
+        // The three section lengths and raw compression field are zero. Pixel data is planar RGB.
+        bytes.AsSpan(compositeOffset, pixelCount).Fill(255);
+
+        var result = await Preview(new PhotoshopDocumentPreviewPlugin(), ".psd", bytes);
+
+        AssertPreview(Assert.Single(result.Artifacts), "image/jpeg", width, height);
+    }
+
     [Theory]
     [InlineData(".svg")]
     [InlineData(".svgz")]
