@@ -27,7 +27,7 @@ public sealed class ImagePreviewPlugin : IMediaPreviewCapability
     }
 
     public MediaDescriptor Descriptor =>
-        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Preview);
+        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Preview, IndexTimePreview: true);
 
     public async Task<MediaPreviewResult> GeneratePreviewAsync(
         MediaItem item,

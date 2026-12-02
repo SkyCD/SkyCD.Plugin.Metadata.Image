@@ -22,6 +22,7 @@ public class ImagePreviewPluginTests
         Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.image.preview", descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
+        Assert.True(descriptor.IndexTimePreview);
     }
 
     [Fact]
