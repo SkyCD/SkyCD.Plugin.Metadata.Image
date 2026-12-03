@@ -31,7 +31,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       # This revision supports the SkyCD installer's 128 MiB limit.
-      - uses: SkyCD/marketplace-feed-action@98d6d5b1c6f36e5e95397341cdb55f7ba3797a3f
+      - uses: SkyCD/marketplace-feed-action@main
         with:
           display-name: Image Preview and Metadata
       - uses: actions/upload-pages-artifact@v4
