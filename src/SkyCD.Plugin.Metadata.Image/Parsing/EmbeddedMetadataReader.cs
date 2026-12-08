@@ -9,7 +9,7 @@ using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.Xmp;
 using SkyCD.Plugin.MediaMetadata.Parsing;
-using SkyCD.Plugin.Metadata.Xmp.Parsing;
+using SkyCD.SDK.Capabilities.Media;
 using XmpCore;
 using XmpCore.Options;
 using MetadataDirectory = MetadataExtractor.Directory;
@@ -42,7 +42,7 @@ internal static class EmbeddedMetadataReader
 
     private const string ExifDateFormat = "yyyy:MM:dd HH:mm:ss";
 
-    public static EmbeddedMetadata Read(byte[] data)
+    public static EmbeddedMetadata Read(byte[] data, IXmpPacketReader? xmpReader)
     {
         IReadOnlyList<MetadataDirectory> directories;
         try
@@ -58,7 +58,10 @@ internal static class EmbeddedMetadataReader
         }
 
         var tags = new MetadataScan();
-        ApplyXmp(directories, tags);
+        if (xmpReader is not null)
+        {
+            ApplyXmp(directories, tags, xmpReader);
+        }
         ApplyIptc(directories, tags);
         ApplyExif(directories, tags);
         ApplyPngText(directories, tags);
@@ -67,7 +70,7 @@ internal static class EmbeddedMetadataReader
         return new EmbeddedMetadata(tags, ReadCapturedAt(directories));
     }
 
-    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan)
+    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan, IXmpPacketReader xmpReader)
     {
         foreach (var directory in directories)
         {
@@ -87,7 +90,7 @@ internal static class EmbeddedMetadataReader
                 continue;
             }
 
-            if (!XmpMetadataReader.TryReadPacket(data, out var metadata))
+            if (xmpReader.ReadPacket(data) is not { } metadata)
             {
                 continue;
             }

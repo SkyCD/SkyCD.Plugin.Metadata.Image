@@ -14,7 +14,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// The thumbnail decoder does not present these containers, so only a bounded header prefix is read: the
 /// carriers sit in the first IFD and early regions, which keeps a scan cheap on large TIFF files.
 /// </summary>
-public sealed class ContainerTagsPlugin : IMediaMetadataCapability
+public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMediaMetadataCapability
 {
     private const int ProviderPriority = 10;
 
@@ -41,7 +41,7 @@ public sealed class ContainerTagsPlugin : IMediaMetadataCapability
 
         // A damaged container must never fail the item; the reader yields an empty scan instead, and the
         // catalog keeps the file without tags.
-        var embedded = EmbeddedMetadataReader.Read(data);
+        var embedded = EmbeddedMetadataReader.Read(data, XmpReader);
 
         progress?.Report(new MediaProgress(1));
         return new MediaExtractionResult(

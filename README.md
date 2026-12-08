@@ -37,5 +37,6 @@ With the .NET 10 SDK and read access to the SkyCD GitHub Packages NuGet source, 
 
 [MIT](LICENSE). Bundled dependencies retain their own licenses.
 
-Image requires XMP Sidecar Metadata 0.1.2 to read embedded XMP. Install and
-enable both plugins in SkyCD.
+Image receives its embedded XMP reader from XMP Sidecar Metadata 0.1.3 through
+SkyCD's plugin service container. Install both plugins and enable Image. SkyCD
+prompts to enable the XMP provider if it is installed but disabled.

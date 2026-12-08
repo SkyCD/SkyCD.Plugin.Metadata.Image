@@ -6,9 +6,6 @@
         <!-- Shared with the other preview plugins: one bounded cover pipeline and one encode helper. -->
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.Plugin.Metadata.Xmp" Version="[0.1.2]" ExcludeAssets="runtime" />
-    </ItemGroup>
-    <ItemGroup>
         <!-- Apache-2.0: EXIF, IPTC, XMP, PNG and WebP metadata directories. -->
         <PackageReference Include="MetadataExtractor" Version="2.9.3"/>
     </ItemGroup>

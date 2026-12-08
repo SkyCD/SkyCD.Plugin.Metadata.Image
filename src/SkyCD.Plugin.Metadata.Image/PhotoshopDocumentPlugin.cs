@@ -8,7 +8,7 @@ using SkyCD.SDK.Capabilities.Media;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class PhotoshopDocumentPlugin : IMediaMetadataCapability
+public sealed class PhotoshopDocumentPlugin : XmpMetadataConsumer, IMediaMetadataCapability
 {
     public MediaDescriptor Descriptor => new(Extensions, [], ContainerSchema.Document);
 
@@ -16,5 +16,6 @@ public sealed class PhotoshopDocumentPlugin : IMediaMetadataCapability
 
     public Task<MediaExtractionResult> ExtractAsync(
         MediaItem item, IMediaSource source, IProgress<MediaProgress>? progress, CancellationToken cancellationToken) =>
-        ContainerReader.ExtractAsync(item, source, PhotoshopDocumentReader.ReadMetadata, progress, cancellationToken);
+        ContainerReader.ExtractAsync(item, source, input => PhotoshopDocumentReader.ReadMetadata(input, XmpReader),
+            progress, cancellationToken);
 }
