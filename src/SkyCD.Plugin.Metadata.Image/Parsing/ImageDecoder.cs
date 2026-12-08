@@ -86,9 +86,10 @@ internal static class ImageDecoder
         cancellationToken.ThrowIfCancellationRequested();
 
         using var snapshot = surface.Snapshot();
-        var encoded = probe.HasAlpha
-            ? PreviewArtifactEncoder.EncodePng(snapshot)
-            : PreviewArtifactEncoder.EncodeJpeg(snapshot, jpegQuality);
+        using var encodedData = probe.HasAlpha
+            ? snapshot.Encode(SKEncodedImageFormat.Png, 100)
+            : snapshot.Encode(SKEncodedImageFormat.Jpeg, jpegQuality);
+        var encoded = encodedData?.ToArray();
         if (encoded is null)
         {
             throw new ImageDecodeException("the thumbnail could not be encoded");
