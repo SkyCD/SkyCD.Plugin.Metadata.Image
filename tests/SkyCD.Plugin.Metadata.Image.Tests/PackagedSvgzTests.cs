@@ -21,7 +21,7 @@ public sealed class PackagedSvgzTests
         var entryPath = Environment.GetEnvironmentVariable(PackageEntryVariable)!;
         var context = new PackagedPluginLoadContext(entryPath);
         var plugin = context.LoadFromAssemblyPath(entryPath);
-        var metadata = (IMediaMetadataCapability)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePlugin", true)!)!;
+        var metadata = (IMetadataGatherer)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePlugin", true)!)!;
         var preview = (IMediaPreviewCapability)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePreviewPlugin", true)!)!;
         var svg = """
             <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="blue"/></svg>
@@ -37,7 +37,9 @@ public sealed class PackagedSvgzTests
         async Task<MediaPreviewArtifact> Read(string extension, byte[] input)
         {
             var item = new MediaItem(extension, "image/svg+xml", input.Length);
-            var result = await metadata.ExtractAsync(item, new ByteArrayMediaSource(input), null, CancellationToken.None);
+            var result = (await metadata.GatherAsync(MetadataTarget.Text(extension), item.Properties,
+                new MetadataGatheringInput { File = item, FileSource = new ByteArrayMediaSource(input) },
+                CancellationToken.None)).Extraction!;
             Assert.Equal(extension.TrimStart('.'), Assert.Single(result.Values, value => value.Key == "Format").Text);
             Assert.Equal(320L, Assert.Single(result.Values, value => value.Key == "Width").Integer);
             Assert.Equal(180L, Assert.Single(result.Values, value => value.Key == "Height").Integer);
@@ -66,7 +68,7 @@ public sealed class PackagedSvgzTests
 
         protected override Assembly? Load(AssemblyName assemblyName)
         {
-            if (assemblyName.Name == typeof(IMediaMetadataCapability).Assembly.GetName().Name)
+            if (assemblyName.Name == typeof(IMetadataGatherer).Assembly.GetName().Name)
             {
                 return null;
             }

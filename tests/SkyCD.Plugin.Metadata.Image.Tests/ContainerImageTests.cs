@@ -324,13 +324,14 @@ public sealed class ContainerImageTests
         }
         else
         {
-            IMediaMetadataCapability provider = extension switch
+            IMetadataGatherer provider = extension switch
             {
                 ".dng" => new RawImagePlugin(),
                 ".psb" => new PhotoshopDocumentPlugin(),
                 _ => new PaintDocumentPlugin()
             };
-            Assert.Empty((await provider.ExtractAsync(item, source, null, token)).Values);
+            Assert.Empty(((await provider.GatherAsync(MetadataTarget.Text(extension), item.Properties,
+                new MetadataGatheringInput { File = item, FileSource = source }, token)).Extraction!).Values);
         }
         Assert.Equal(mebibytes * 1024L * 1024, source.BytesRead);
     }
@@ -389,8 +390,14 @@ public sealed class ContainerImageTests
     }
 
 
-    private static Task<MediaExtractionResult> Extract(IMediaMetadataCapability capability, string extension, byte[] bytes) =>
-        capability.ExtractAsync(new MediaItem(extension, null, bytes.Length), new ByteArrayMediaSource(bytes), null, CancellationToken.None);
+    private static async Task<MediaExtractionResult> Extract(IMetadataGatherer capability, string extension, byte[] bytes)
+    {
+        var item = new MediaItem(extension, null, bytes.Length);
+        var result = await capability.GatherAsync(MetadataTarget.Text(extension), item.Properties,
+            new MetadataGatheringInput { File = item, FileSource = new ByteArrayMediaSource(bytes) },
+            CancellationToken.None);
+        return Assert.IsType<MediaExtractionResult>(result.Extraction);
+    }
 
     private static Task<MediaPreviewResult> Preview(IMediaPreviewCapability capability, string extension, byte[] bytes) =>
         capability.GeneratePreviewAsync(new MediaItem(extension, null, bytes.Length), new ByteArrayMediaSource(bytes), null, CancellationToken.None);
@@ -405,13 +412,13 @@ public sealed class ContainerImageTests
         Assert.Equal((width, height), ImageFixtures.Dimensions(artifact.Data.ToArray()));
     }
 
-    private static void AssertPair(IMediaMetadataCapability metadata, IMediaPreviewCapability preview,
+    private static void AssertPair(IMetadataGatherer metadata, IMediaPreviewCapability preview,
         string schema, string[] extensions)
     {
-        Assert.Equal(extensions, metadata.Descriptor.Extensions);
+        Assert.Equal(extensions, metadata.FileDescriptor!.Extensions);
         Assert.Equal(extensions, preview.Descriptor.Extensions);
-        Assert.Equal(schema, metadata.Descriptor.Schema.Id);
-        Assert.Equal(1, metadata.Descriptor.Schema.Version);
+        Assert.Equal(schema, metadata.FileDescriptor!.Schema.Id);
+        Assert.Equal(1, metadata.FileDescriptor!.Schema.Version);
         Assert.Equal("skycd.image.container.preview", preview.Descriptor.Schema.Id);
         Assert.Equal(1, preview.Descriptor.Schema.Version);
         Assert.True(preview.Descriptor.IndexTimePreview);
