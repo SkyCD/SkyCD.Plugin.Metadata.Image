@@ -21,7 +21,7 @@ public sealed class EmbeddedMetadataReaderTests
                 MetadataFixtures.Ascii(0x9011, "+02:00")
             ]);
 
-        var captured = EmbeddedMetadataReader.Read(data).CapturedAt;
+        var captured = EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).CapturedAt;
 
         Assert.Equal(new DateTimeOffset(2021, 6, 5, 18, 30, 0, TimeSpan.FromHours(2)), captured);
     }
@@ -33,7 +33,7 @@ public sealed class EmbeddedMetadataReaderTests
             [MetadataFixtures.Ascii(0x0132, "2022:01:01 09:00:00")],
             [MetadataFixtures.Ascii(0x9003, "2021:06:05 18:30:00")]);
 
-        var captured = EmbeddedMetadataReader.Read(data).CapturedAt;
+        var captured = EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).CapturedAt;
 
         Assert.Equal(new DateTimeOffset(2021, 6, 5, 18, 30, 0, TimeSpan.Zero), captured);
     }
@@ -44,7 +44,7 @@ public sealed class EmbeddedMetadataReaderTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Ascii(0x0132, "2020:03:04 05:06:07"));
 
-        var captured = EmbeddedMetadataReader.Read(data).CapturedAt;
+        var captured = EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).CapturedAt;
 
         Assert.Equal(new DateTimeOffset(2020, 3, 4, 5, 6, 7, TimeSpan.Zero), captured);
     }
@@ -55,7 +55,7 @@ public sealed class EmbeddedMetadataReaderTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Ascii(0x0132, "not a date"));
 
-        Assert.Null(EmbeddedMetadataReader.Read(data).CapturedAt);
+        Assert.Null(EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).CapturedAt);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class EmbeddedMetadataReaderTests
             MetadataFixtures.Short(0x4746, 1, littleEndian: true),
             MetadataFixtures.Raw(0x02BC, packet));
 
-        var scan = EmbeddedMetadataReader.Read(data).Tags;
+        var scan = EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags;
 
         Assert.Equal("XMP caption", scan.Comment);
         Assert.Equal(5, scan.Rating);
@@ -82,7 +82,7 @@ public sealed class EmbeddedMetadataReaderTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Utf16(0x9C9C, "Caption written by Explorer", littleEndian: true));
 
-        Assert.Equal("Caption written by Explorer", EmbeddedMetadataReader.Read(data).Tags.Comment);
+        Assert.Equal("Caption written by Explorer", EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags.Comment);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class EmbeddedMetadataReaderTests
         Encoding.BigEndianUnicode.GetBytes("Sunset").CopyTo(payload, 8);
         var data = MetadataFixtures.Tiff(littleEndian: true, MetadataFixtures.Raw(0x9286, payload, type: 7));
 
-        Assert.Equal("Sunset", EmbeddedMetadataReader.Read(data).Tags.Comment);
+        Assert.Equal("Sunset", EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags.Comment);
     }
 
     [Fact]
@@ -102,6 +102,6 @@ public sealed class EmbeddedMetadataReaderTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Short(0x4749, 50, littleEndian: true));
 
-        Assert.Equal(3, EmbeddedMetadataReader.Read(data).Tags.Rating);
+        Assert.Equal(3, EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags.Rating);
     }
 }

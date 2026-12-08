@@ -19,7 +19,7 @@ internal static class PhotoshopDocumentReader
     private static readonly string?[] ColorModes =
         ["Bitmap", "Grayscale", "Indexed", "RGB", "CMYK", null, null, "Multichannel", "Duotone", "Lab"];
 
-    public static async Task<ContainerValues?> ReadMetadata(Input input)
+    public static async Task<ContainerValues?> ReadMetadata(Input input, IXmpPacketReader? xmpReader)
     {
         var data = await input.Prefix(HeaderBytes).ConfigureAwait(false);
         if (!ValidHeader(data, input.Extension))
@@ -34,7 +34,7 @@ internal static class PhotoshopDocumentReader
         values.Text("ColorMode", mode < ColorModes.Length ? ColorModes[mode] : null);
         values.Integer("LayerCount", ReadLayerCount(data, input.Extension == "psb"));
         ReadDocumentProperties(data, values);
-        values.AddEmbedded(EmbeddedMetadataReader.Read(data));
+        values.AddEmbedded(EmbeddedMetadataReader.Read(data, xmpReader));
         return values;
     }
 

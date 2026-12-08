@@ -14,7 +14,7 @@ namespace SkyCD.Plugin.Metadata.Image.Parsing.Raw;
 
 internal static class RawImageReader
 {
-    public static async Task<ContainerValues?> ReadMetadata(Input input)
+    public static async Task<ContainerValues?> ReadMetadata(Input input, IXmpPacketReader? xmpReader)
     {
         var data = await input.Prefix(HeaderBytes).ConfigureAwait(false);
         var directories = ReadDirectories(data);
@@ -40,7 +40,7 @@ internal static class RawImageReader
         values.Text("ExposureTime", exif?.GetDescription(TagExposureTime));
         values.Integer("FocalLength", GetInteger(exif, TagFocalLength));
         values.Text("Software", ifd?.GetString(TagSoftware));
-        values.AddEmbedded(EmbeddedMetadataReader.Read(data));
+        values.AddEmbedded(EmbeddedMetadataReader.Read(data, xmpReader));
         return values;
     }
 

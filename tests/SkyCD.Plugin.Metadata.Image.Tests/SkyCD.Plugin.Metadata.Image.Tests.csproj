@@ -19,6 +19,7 @@
         <!-- Locator only; the packet itself is parsed by the shared XMP reader under test. -->
     </ItemGroup>
     <ItemGroup>
+        <PackageReference Include="SkyCD.Plugin.Metadata.Xmp" Version="[0.1.3]" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
     </ItemGroup>
     <ItemGroup>

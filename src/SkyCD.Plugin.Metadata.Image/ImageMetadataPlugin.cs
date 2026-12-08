@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// rather than the stored one; the stored orientation and the rotation needed to reach it are published
 /// alongside, followed by the keywords, comment and rating the file itself carries.
 /// </summary>
-public sealed class ImageMetadataPlugin : IMediaMetadataCapability
+public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMediaMetadataCapability
 {
     private readonly ImagePluginOptions options;
 
@@ -46,7 +46,7 @@ public sealed class ImageMetadataPlugin : IMediaMetadataCapability
 
         // Best-effort: geometry is already known, so a source without tag carriers still yields a full
         // result, and the reader maps a damaged carrier to no values instead of failing the item.
-        var embedded = EmbeddedMetadataReader.Read(data);
+        var embedded = EmbeddedMetadataReader.Read(data, XmpReader);
         progress?.Report(new MediaProgress(1));
 
         var values = new List<MediaMetadataValue>

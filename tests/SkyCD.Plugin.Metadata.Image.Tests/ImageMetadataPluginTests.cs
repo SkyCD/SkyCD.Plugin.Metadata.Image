@@ -350,7 +350,7 @@ public class ImageMetadataPluginTests
     }
 
     private static Task<MediaExtractionResult> ExtractAsync(byte[] image, string extension, string contentType) =>
-        new ImageMetadataPlugin().ExtractAsync(
+        XmpTestServices.WithReader(new ImageMetadataPlugin()).ExtractAsync(
             new MediaItem(extension, contentType, image.Length),
             new ByteArrayMediaSource(image),
             progress: null,

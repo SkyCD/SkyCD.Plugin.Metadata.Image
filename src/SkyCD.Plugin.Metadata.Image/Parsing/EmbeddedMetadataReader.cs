@@ -9,6 +9,9 @@ using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.Xmp;
 using SkyCD.Plugin.MediaMetadata.Parsing;
+using SkyCD.SDK.Capabilities.Media;
+using XmpCore;
+using XmpCore.Options;
 using MetadataDirectory = MetadataExtractor.Directory;
 using MetadataPair = MetadataExtractor.KeyValuePair;
 
@@ -39,7 +42,7 @@ internal static class EmbeddedMetadataReader
 
     private const string ExifDateFormat = "yyyy:MM:dd HH:mm:ss";
 
-    public static EmbeddedMetadata Read(byte[] data)
+    public static EmbeddedMetadata Read(byte[] data, IXmpPacketReader? xmpReader)
     {
         IReadOnlyList<MetadataDirectory> directories;
         try
@@ -55,7 +58,10 @@ internal static class EmbeddedMetadataReader
         }
 
         var tags = new MetadataScan();
-        ApplyXmp(directories, tags);
+        if (xmpReader is not null)
+        {
+            ApplyXmp(directories, tags, xmpReader);
+        }
         ApplyIptc(directories, tags);
         ApplyExif(directories, tags);
         ApplyPngText(directories, tags);
@@ -64,11 +70,27 @@ internal static class EmbeddedMetadataReader
         return new EmbeddedMetadata(tags, ReadCapturedAt(directories));
     }
 
-    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan)
+    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan, IXmpPacketReader xmpReader)
     {
         foreach (var directory in directories)
         {
-            if (directory is not XmpDirectory xmp || !XmpMetadataReader.TryRead(xmp.XmpMeta, out var metadata))
+            if (directory is not XmpDirectory { XmpMeta: { } packet })
+            {
+                continue;
+            }
+
+            byte[] data;
+            try
+            {
+                // MetadataExtractor's XmpCore instance belongs to Image's load context.
+                data = XmpMetaFactory.SerializeToBuffer(packet, new SerializeOptions { OmitPacketWrapper = true });
+            }
+            catch (XmpException)
+            {
+                continue;
+            }
+
+            if (xmpReader.ReadPacket(data) is not { } metadata)
             {
                 continue;
             }

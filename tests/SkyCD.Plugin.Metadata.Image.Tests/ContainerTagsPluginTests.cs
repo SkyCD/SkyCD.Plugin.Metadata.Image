@@ -215,7 +215,7 @@ public sealed class ContainerTagsPluginTests
     }
 
     private static async Task<MediaExtractionResult> ExtractAsync(byte[] data, string extension) =>
-        await new ContainerTagsPlugin().ExtractAsync(new MediaItem(extension, null, data.Length),
+        await XmpTestServices.WithReader(new ContainerTagsPlugin()).ExtractAsync(new MediaItem(extension, null, data.Length),
             new ByteArrayMediaSource(data), null, CancellationToken.None);
 
     private static string? Text(IReadOnlyList<MediaMetadataValue> values, string key) =>

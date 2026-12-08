@@ -23,11 +23,11 @@ namespace SkyCD.Plugin.Metadata.Image.Parsing.Vector;
 
 internal static class VectorImageReader
 {
-    public static async Task<ContainerValues?> ReadMetadata(Input input)
+    public static async Task<ContainerValues?> ReadMetadata(Input input, IXmpPacketReader? xmpReader)
     {
         if (input.Extension is "svg" or "svgz")
         {
-            return SvgMetadata(await ReadSvg(input).ConfigureAwait(false), input.Extension);
+            return SvgMetadata(await ReadSvg(input).ConfigureAwait(false), input.Extension, xmpReader);
         }
         if (input.Extension is "wmf" or "emf")
         {
@@ -104,7 +104,7 @@ internal static class VectorImageReader
         return root?.Name.LocalName == "svg" ? root : null;
     }
 
-    private static ContainerValues? SvgMetadata(XElement? root, string extension)
+    private static ContainerValues? SvgMetadata(XElement? root, string extension, IXmpPacketReader? xmpReader)
     {
         if (root is null)
         {
@@ -118,8 +118,8 @@ internal static class VectorImageReader
         values.Text("Title", root.Elements().FirstOrDefault(node => node.Name.LocalName == "title")?.Value);
         var comment = root.Elements().FirstOrDefault(node => node.Name.LocalName == "desc")?.Value;
         var rdf = root.Descendants(XName.Get("RDF", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")).FirstOrDefault();
-        if (rdf is not null && SkyCD.Plugin.MediaMetadata.Parsing.XmpMetadataReader.TryRead(
-            Encoding.UTF8.GetBytes(rdf.ToString(SaveOptions.DisableFormatting)), out var xmp))
+        if (rdf is not null && xmpReader?.ReadPacket(
+            Encoding.UTF8.GetBytes(rdf.ToString(SaveOptions.DisableFormatting))) is { } xmp)
         {
             var scan = new SkyCD.Plugin.MediaMetadata.Parsing.MetadataScan();
             foreach (var keyword in xmp.Keywords)
