@@ -6,7 +6,7 @@
         <!-- Shared with the other preview plugins: one bounded cover pipeline and one encode helper. -->
     </ItemGroup>
     <ItemGroup>
-        <!-- Shared with the XMP sidecar plugin: one copy of the scan, text and XMP property mapping. -->
+        <PackageReference Include="SkyCD.Plugin.Metadata.Xmp" Version="[0.1.2]" ExcludeAssets="runtime" />
     </ItemGroup>
     <ItemGroup>
         <!-- Apache-2.0: EXIF, IPTC, XMP, PNG and WebP metadata directories. -->
@@ -47,7 +47,7 @@
         <InternalsVisibleTo Include="SkyCD.Plugin.Metadata.Image.Tests"/>
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.1</Version>
+        <Version>0.1.2</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Image</PackageProjectUrl>

@@ -14,6 +14,7 @@ using Docnet.Core.Models;
 using ImageMagick;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Image.Models;
+using SkyCD.Plugin.Metadata.Xmp.Parsing;
 using SkyCD.SDK.Capabilities.Media;
 using Svg.Skia;
 using UglyToad.PdfPig;
@@ -118,7 +119,7 @@ internal static class VectorImageReader
         values.Text("Title", root.Elements().FirstOrDefault(node => node.Name.LocalName == "title")?.Value);
         var comment = root.Elements().FirstOrDefault(node => node.Name.LocalName == "desc")?.Value;
         var rdf = root.Descendants(XName.Get("RDF", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")).FirstOrDefault();
-        if (rdf is not null && SkyCD.Plugin.MediaMetadata.Parsing.XmpMetadataReader.TryRead(
+        if (rdf is not null && XmpMetadataReader.TryReadPacket(
             Encoding.UTF8.GetBytes(rdf.ToString(SaveOptions.DisableFormatting)), out var xmp))
         {
             var scan = new SkyCD.Plugin.MediaMetadata.Parsing.MetadataScan();

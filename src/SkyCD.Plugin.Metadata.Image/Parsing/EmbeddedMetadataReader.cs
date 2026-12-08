@@ -9,6 +9,9 @@ using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.Xmp;
 using SkyCD.Plugin.MediaMetadata.Parsing;
+using SkyCD.Plugin.Metadata.Xmp.Parsing;
+using XmpCore;
+using XmpCore.Options;
 using MetadataDirectory = MetadataExtractor.Directory;
 using MetadataPair = MetadataExtractor.KeyValuePair;
 
@@ -68,7 +71,23 @@ internal static class EmbeddedMetadataReader
     {
         foreach (var directory in directories)
         {
-            if (directory is not XmpDirectory xmp || !XmpMetadataReader.TryRead(xmp.XmpMeta, out var metadata))
+            if (directory is not XmpDirectory { XmpMeta: { } packet })
+            {
+                continue;
+            }
+
+            byte[] data;
+            try
+            {
+                // MetadataExtractor's XmpCore instance belongs to Image's load context.
+                data = XmpMetaFactory.SerializeToBuffer(packet, new SerializeOptions { OmitPacketWrapper = true });
+            }
+            catch (XmpException)
+            {
+                continue;
+            }
+
+            if (!XmpMetadataReader.TryReadPacket(data, out var metadata))
             {
                 continue;
             }

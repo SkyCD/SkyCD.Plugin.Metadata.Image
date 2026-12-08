@@ -36,3 +36,6 @@ With the .NET 10 SDK and read access to the SkyCD GitHub Packages NuGet source, 
 ## License
 
 [MIT](LICENSE). Bundled dependencies retain their own licenses.
+
+Image requires XMP Sidecar Metadata 0.1.2 to read embedded XMP. Install and
+enable both plugins in SkyCD.
