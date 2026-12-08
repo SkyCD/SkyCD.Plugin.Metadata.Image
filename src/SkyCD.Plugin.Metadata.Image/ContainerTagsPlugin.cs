@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
@@ -14,8 +15,29 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// The thumbnail decoder does not present these containers, so only a bounded header prefix is read: the
 /// carriers sit in the first IFD and early regions, which keeps a scan cheap on large TIFF files.
 /// </summary>
-public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMediaMetadataCapability
+public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Container Tags";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
+        input.File is not null && input.FileSource is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
+
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    {
+        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
+        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+
     private const int ProviderPriority = 10;
 
     /// <summary>Enough for the first IFD, its out-of-line values and an embedded XMP packet.</summary>
