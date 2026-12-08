@@ -6,7 +6,6 @@ using SkiaSharp;
 using SkyCD.Plugin.MediaMetadata.Models;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.Plugin.Preview.Export;
 using SkyCD.SDK.Capabilities.Media;
 namespace SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -158,7 +157,10 @@ internal static class ContainerReader
         }
 
         using var image = SKImage.FromBitmap(bitmap);
-        var data = hasAlpha ? PreviewArtifactEncoder.EncodePng(image) : PreviewArtifactEncoder.EncodeJpeg(image, 85);
+        using var encoded = hasAlpha
+            ? image.Encode(SKEncodedImageFormat.Png, 100)
+            : image.Encode(SKEncodedImageFormat.Jpeg, 85);
+        var data = encoded?.ToArray();
         return data is { Length: <= 4 * MiB }
             ? new MediaPreviewArtifact(hasAlpha ? "image/png" : "image/jpeg", data)
             : null;
