@@ -12,15 +12,15 @@ public static class ImageSchema
 {
     public const string MetadataSchemaId = "skycd.image.metadata";
 
-    /// <summary>Version 2 adds the embedded <c>Tags</c>, <c>Comment</c> and <c>Rating</c> fields.</summary>
-    public const int MetadataSchemaVersion = 2;
+    /// <summary>Version 3 publishes embedded tags under the SDK catalog property name.</summary>
+    public const int MetadataSchemaVersion = 3;
 
     public const string PreviewSchemaId = "skycd.image.preview";
-    public const int PreviewSchemaVersion = 1;
+    public const int PreviewSchemaVersion = 2;
 
     /// <summary>Tags read from TIFF containers the thumbnail decoder does not present.</summary>
     public const string ContainerTagsSchemaId = "skycd.image.tags";
-    public const int ContainerTagsSchemaVersion = 1;
+    public const int ContainerTagsSchemaVersion = 2;
 
     /// <summary>Oriented width in pixels, after applying EXIF rotation.</summary>
     public const string Width = "Width";
@@ -49,7 +49,7 @@ public static class ImageSchema
     public const string CapturedAt = "CapturedAt";
 
     /// <summary>Embedded keywords joined with <c>; </c>; omitted when the source carries none.</summary>
-    public const string Tags = "Tags";
+    public const string Tags = MetadataPropertyNames.Tags;
 
     /// <summary>Embedded caption or comment; omitted entirely when the source carries none.</summary>
     public const string Comment = "Comment";
@@ -75,32 +75,32 @@ public static class ImageSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Width, MediaMetadataType.Integer, "px"),
-        new MediaMetadataField(Height, MediaMetadataType.Integer, "px"),
-        new MediaMetadataField(Format, MediaMetadataType.Text),
-        new MediaMetadataField(HasAlpha, MediaMetadataType.Boolean),
-        new MediaMetadataField(Orientation, MediaMetadataType.Integer),
-        new MediaMetadataField(RotationDegrees, MediaMetadataType.Integer, "deg"),
-        new MediaMetadataField(FrameCount, MediaMetadataType.Integer),
-        new MediaMetadataField(IsAnimated, MediaMetadataType.Boolean),
-        new MediaMetadataField(CapturedAt, MediaMetadataType.Timestamp),
-        new MediaMetadataField(Tags, MediaMetadataType.Text, Role: MediaMetadataFieldRole.Tags),
-        new MediaMetadataField(Comment, MediaMetadataType.Text),
-        new MediaMetadataField(Rating, MediaMetadataType.Integer)
+        new MediaMetadataField(Width, "px"),
+        new MediaMetadataField(Height, "px"),
+        new MediaMetadataField(Format),
+        new MediaMetadataField(HasAlpha),
+        new MediaMetadataField(Orientation),
+        new MediaMetadataField(RotationDegrees, "deg"),
+        new MediaMetadataField(FrameCount),
+        new MediaMetadataField(IsAnimated),
+        new MediaMetadataField(CapturedAt),
+        new MediaMetadataField(Tags),
+        new MediaMetadataField(Comment),
+        new MediaMetadataField(Rating)
     ]);
 
     /// <summary>
-    /// Preview results carry artifacts rather than values, so the schema is identity only.
+    /// The preview image published through the properties dictionary.
     /// </summary>
     public static MediaMetadataSchema Preview { get; } =
-        new(PreviewSchemaId, PreviewSchemaVersion, []);
+        new(PreviewSchemaId, PreviewSchemaVersion, [new(MetadataPropertyNames.Preview)]);
 
     /// <summary>Same fields as the metadata schema, published for containers whose pixels are not decoded.</summary>
     public static MediaMetadataSchema ContainerTags { get; } =
         new(ContainerTagsSchemaId, ContainerTagsSchemaVersion,
         [
-            new MediaMetadataField(Tags, MediaMetadataType.Text, Role: MediaMetadataFieldRole.Tags),
-            new MediaMetadataField(Comment, MediaMetadataType.Text),
-            new MediaMetadataField(Rating, MediaMetadataType.Integer)
+            new MediaMetadataField(Tags),
+            new MediaMetadataField(Comment),
+            new MediaMetadataField(Rating)
         ]);
 }

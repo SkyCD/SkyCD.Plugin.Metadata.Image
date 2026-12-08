@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -12,7 +13,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// the frame count stays available through <see cref="ImageMetadataPlugin"/> so a host can label the preview
 /// as a still from an animation. The original is only ever read, never modified.
 /// </summary>
-public sealed class ImagePreviewPlugin : IMediaPreviewCapability
+public sealed class ImagePreviewPlugin : IMetadataGatherer
 {
     private readonly ImagePluginOptions options;
 
@@ -26,25 +27,36 @@ public sealed class ImagePreviewPlugin : IMediaPreviewCapability
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Preview, IndexTimePreview: true);
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Image Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
+    public MediaDescriptor Descriptor =>
+        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Preview);
+
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        var data = await ImageSourceReader.ReadAllAsync(item, source, options.MaxSourceBytes, cancellationToken)
+        cancellationToken.ThrowIfCancellationRequested();
+        var data = await ImageSourceReader.ReadAllAsync(input.Stream, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
         var probe = ImageDecoder.Probe(data);
-        progress?.Report(new MediaProgress(0.2));
+        input.Progress?.Report(new MediaProgress(0.2));
 
         var thumbnail = ImageDecoder.RenderThumbnail(
             data, probe, options.MaxThumbnailDimension, options.JpegQuality, cancellationToken);
-        progress?.Report(new MediaProgress(1));
+        input.Progress?.Report(new MediaProgress(1));
 
-        return new MediaPreviewResult([new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data)]);
+        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

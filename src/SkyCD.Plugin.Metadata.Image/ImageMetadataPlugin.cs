@@ -22,21 +22,12 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private readonly ImagePluginOptions options;
 
@@ -53,43 +44,37 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        var data = await ImageSourceReader.ReadAllAsync(item, source, options.MaxSourceBytes, cancellationToken)
+        cancellationToken.ThrowIfCancellationRequested();
+        var data = await ImageSourceReader.ReadAllAsync(input.Stream, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
         var probe = ImageDecoder.Probe(data);
-        progress?.Report(new MediaProgress(0.7));
+        input.Progress?.Report(new MediaProgress(0.7));
 
         // Best-effort: geometry is already known, so a source without tag carriers still yields a full
         // result, and the reader maps a damaged carrier to no values instead of failing the item.
         var embedded = EmbeddedMetadataReader.Read(data, XmpReader);
-        progress?.Report(new MediaProgress(1));
+        input.Progress?.Report(new MediaProgress(1));
 
-        var values = new List<MediaMetadataValue>
-        {
-            new(ImageSchema.Width, MediaMetadataType.Integer, Integer: probe.Width),
-            new(ImageSchema.Height, MediaMetadataType.Integer, Integer: probe.Height),
-            new(ImageSchema.Format, MediaMetadataType.Text, Text: probe.Format),
-            new(ImageSchema.HasAlpha, MediaMetadataType.Boolean, Boolean: probe.HasAlpha),
-            new(ImageSchema.Orientation, MediaMetadataType.Integer, Integer: probe.Orientation),
-            new(ImageSchema.RotationDegrees, MediaMetadataType.Integer, Integer: probe.RotationDegrees),
-            new(ImageSchema.FrameCount, MediaMetadataType.Integer, Integer: probe.FrameCount),
-            new(ImageSchema.IsAnimated, MediaMetadataType.Boolean, Boolean: probe.IsAnimated)
-        };
+        properties[ImageSchema.Width] = (long)probe.Width;
+        properties[ImageSchema.Height] = (long)probe.Height;
+        properties[ImageSchema.Format] = probe.Format;
+        properties[ImageSchema.HasAlpha] = probe.HasAlpha;
+        properties[ImageSchema.Orientation] = (long)probe.Orientation;
+        properties[ImageSchema.RotationDegrees] = (long)probe.RotationDegrees;
+        properties[ImageSchema.FrameCount] = (long)probe.FrameCount;
+        properties[ImageSchema.IsAnimated] = probe.IsAnimated;
 
         if (embedded.CapturedAt is { } timestamp)
         {
-            values.Add(new MediaMetadataValue(
-                ImageSchema.CapturedAt, MediaMetadataType.Timestamp, Timestamp: timestamp));
+            properties[ImageSchema.CapturedAt] = timestamp;
         }
 
-        values.AddRange(MetadataValues.Build(embedded.Tags, ImageSchema.Tags, ImageSchema.Comment, ImageSchema.Rating));
+        MetadataValues.Write(embedded.Tags, properties, ImageSchema.Tags, ImageSchema.Comment, ImageSchema.Rating);
 
-        return new MediaExtractionResult(values);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

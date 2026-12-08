@@ -5,7 +5,6 @@ using System.Runtime.Loader;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.TestSupport;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
@@ -22,7 +21,7 @@ public sealed class PackagedSvgzTests
         var context = new PackagedPluginLoadContext(entryPath);
         var plugin = context.LoadFromAssemblyPath(entryPath);
         var metadata = (IMetadataGatherer)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePlugin", true)!)!;
-        var preview = (IMediaPreviewCapability)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePreviewPlugin", true)!)!;
+        var preview = (IMetadataGatherer)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePreviewPlugin", true)!)!;
         var svg = """
             <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="blue"/></svg>
             """u8.ToArray();
@@ -36,15 +35,15 @@ public sealed class PackagedSvgzTests
 
         async Task<MediaPreviewArtifact> Read(string extension, byte[] input)
         {
-            var item = new MediaItem(extension, "image/svg+xml", input.Length);
-            var result = (await metadata.GatherAsync(MetadataTarget.Text(extension), item.Properties,
-                new MetadataGatheringInput { File = item, FileSource = new ByteArrayMediaSource(input) },
-                CancellationToken.None)).Extraction!;
-            Assert.Equal(extension.TrimStart('.'), Assert.Single(result.Values, value => value.Key == "Format").Text);
-            Assert.Equal(320L, Assert.Single(result.Values, value => value.Key == "Width").Integer);
-            Assert.Equal(180L, Assert.Single(result.Values, value => value.Key == "Height").Integer);
-            var artifact = Assert.Single((await preview.GeneratePreviewAsync(item, new ByteArrayMediaSource(input),
-                null, CancellationToken.None)).Artifacts);
+            using var source = new MemoryStream(input, writable: false);
+            var result = await GatheringTestInput.GatherAsync(metadata, extension, source, "image/svg+xml");
+            Assert.Equal(extension.TrimStart('.'), Assert.IsType<string>(result["Format"]));
+            Assert.Equal(320L, Assert.IsType<long>(result["Width"]));
+            Assert.Equal(180L, Assert.IsType<long>(result["Height"]));
+
+            source.Position = 0;
+            var properties = await GatheringTestInput.GatherAsync(preview, extension, source, "image/svg+xml");
+            var artifact = Assert.IsType<MediaPreviewArtifact>(properties[MetadataPropertyNames.Preview]);
             Assert.Equal("image/jpeg", artifact.ContentType);
             Assert.Equal((320, 180), ImageFixtures.Dimensions(artifact.Data));
             return artifact;
