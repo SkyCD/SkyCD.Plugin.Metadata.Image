@@ -22,7 +22,7 @@
         "type": "Direct",
         "requested": "[0.1.4, 0.1.4]",
         "resolved": "0.1.4",
-        "contentHash": "uHCjdP/QsA9J8aMxdgTWpX4xTX9Vupkjemd6yw+airUCox66AJxCS5Fl5aGRW7AuAqCctGw4Eq18fapgsfZAtg==",
+        "contentHash": "Rnytt34xvMicVtZ6KN8NI5UHp3YpSTA9zube51VpctLNp954XsaUOV1QQlI9qJ7AM/mtcRv2Xx3sEQxMOqlD9A==",
         "dependencies": {
           "SkyCD.SDK": "[3.0.0-alpha.45]",
           "XmpCore": "6.1.10.1"
