@@ -7,7 +7,6 @@ using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.TestSupport;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 
@@ -21,8 +20,8 @@ public class ImagePreviewPluginTests
         Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
         Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.image.preview", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
-        Assert.True(descriptor.IndexTimePreview);
+        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Preview);
     }
 
     [Fact]
@@ -152,11 +151,10 @@ public class ImagePreviewPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var image = ImageFixtures.Jpeg(120, 120);
-        var source = new ByteArrayMediaSource(image);
+        using var source = new MeteredImageStream(image);
         var plugin = new ImagePreviewPlugin(new ImagePluginOptions(maxSourceBytes: image.Length - 1));
 
-        await Assert.ThrowsAsync<ImageSourceTooLargeException>(() => plugin.GeneratePreviewAsync(
-            new MediaItem(".jpg", "image/jpeg", image.Length), source, null, CancellationToken.None));
+        await Assert.ThrowsAsync<ImageSourceTooLargeException>(() => GatheringTestInput.GatherAsync(plugin, ".jpg", source, "image/jpeg"));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -165,12 +163,11 @@ public class ImagePreviewPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var image = ImageFixtures.Jpeg(32, 32);
-        var source = new ByteArrayMediaSource(image);
+        using var source = new MeteredImageStream(image);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ImagePreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".jpg", "image/jpeg", image.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatheringTestInput.GatherAsync(new ImagePreviewPlugin(), ".jpg", source, "image/jpeg", token: cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -193,11 +190,8 @@ public class ImagePreviewPluginTests
         var progress = new InlineProgress(value => fractions.Add(value.Fraction));
         var image = ImageFixtures.Jpeg(200, 100);
 
-        await new ImagePreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".jpg", "image/jpeg", image.Length),
-            new ByteArrayMediaSource(image),
-            progress,
-            CancellationToken.None);
+        using var source = new MeteredImageStream(image);
+        await GatheringTestInput.GatherAsync(new ImagePreviewPlugin(), ".jpg", source, "image/jpeg", progress);
 
         Assert.Contains(fractions, fraction => fraction >= 0.99);
         Assert.All(fractions, fraction => Assert.InRange(fraction, 0, 1));
@@ -219,12 +213,10 @@ public class ImagePreviewPluginTests
         int maxDimension = 512)
     {
         var plugin = new ImagePreviewPlugin(new ImagePluginOptions(maxThumbnailDimension: maxDimension));
-        var source = new ByteArrayMediaSource(image);
+        using var source = new MeteredImageStream(image);
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(extension, contentType, image.Length), source, null, CancellationToken.None);
-
-        return Assert.Single(result.Artifacts);
+        var properties = await GatheringTestInput.GatherAsync(plugin, extension, source, contentType);
+        return Assert.IsType<MediaPreviewArtifact>(properties[MetadataPropertyNames.Preview]);
     }
 
     private static SKColor Pixel(ReadOnlyMemory<byte> image, int x, int y)

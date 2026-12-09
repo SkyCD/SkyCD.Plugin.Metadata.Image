@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -6,7 +7,6 @@ using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.TestSupport;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 
@@ -20,9 +20,8 @@ public class ImageMetadataPluginTests
         Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
         Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.image.metadata", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Equal(MediaMetadataFieldRole.Tags,
-            descriptor.Schema.Fields.Single(field => field.Key == ImageSchema.Tags).Role);
+        Assert.Equal(3, descriptor.Schema.Version);
+        Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Tags);
         Assert.Contains(descriptor.Extensions, extension => extension == ".jpg");
         Assert.Contains(descriptor.Extensions, extension => extension == ".png");
         Assert.Contains(descriptor.Extensions, extension => extension == ".webp");
@@ -95,10 +94,8 @@ public class ImageMetadataPluginTests
         var capturedAt = new DateTime(2023, 7, 4, 12, 34, 56, DateTimeKind.Unspecified);
         var result = await ExtractAsync(ImageFixtures.JpegWithExif(16, 16, orientation: 1, capturedAt), ".jpg", "image/jpeg");
 
-        var value = result.Values.Single(field => field.Key == ImageSchema.CapturedAt);
-        Assert.Equal(MediaMetadataType.Timestamp, value.Type);
-        Assert.NotNull(value.Timestamp);
-        Assert.Equal(new DateTimeOffset(2023, 7, 4, 12, 34, 56, TimeSpan.Zero), value.Timestamp);
+        var value = Assert.IsType<DateTimeOffset>(result[ImageSchema.CapturedAt]);
+        Assert.Equal(new DateTimeOffset(2023, 7, 4, 12, 34, 56, TimeSpan.Zero), value);
     }
 
     [Fact]
@@ -106,7 +103,7 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.Jpeg(16, 16), ".jpg", "image/jpeg");
 
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.CapturedAt);
+        Assert.DoesNotContain(ImageSchema.CapturedAt, result.Keys);
     }
 
     [Fact]
@@ -147,7 +144,7 @@ public class ImageMetadataPluginTests
         var result = await ExtractAsync(image, ".jpg", "image/jpeg");
 
         Assert.Equal("Legacy comment", Text(result, ImageSchema.Comment));
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.Tags);
+        Assert.DoesNotContain(ImageSchema.Tags, result.Keys);
     }
 
     [Fact]
@@ -155,9 +152,9 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.Jpeg(8, 8), ".jpg", "image/jpeg");
 
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.Tags);
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.Comment);
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.Rating);
+        Assert.DoesNotContain(ImageSchema.Tags, result.Keys);
+        Assert.DoesNotContain(ImageSchema.Comment, result.Keys);
+        Assert.DoesNotContain(ImageSchema.Rating, result.Keys);
     }
 
     [Fact]
@@ -203,9 +200,9 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.AnimatedGif(4, 4, frameCount: 2), ".gif", "image/gif");
 
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.Tags);
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.Comment);
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.Rating);
+        Assert.DoesNotContain(ImageSchema.Tags, result.Keys);
+        Assert.DoesNotContain(ImageSchema.Comment, result.Keys);
+        Assert.DoesNotContain(ImageSchema.Rating, result.Keys);
     }
 
     [Fact]
@@ -236,15 +233,9 @@ public class ImageMetadataPluginTests
             ".jpg",
             "image/jpeg");
 
-        Assert.NotEmpty(result.Values);
-        foreach (var value in result.Values)
-        {
-            var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-            Assert.NotNull(field);
-            Assert.Equal(field!.Type, value.Type);
-        }
-
-        Assert.Equal(result.Values.Count, result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.NotEmpty(result);
+        foreach (var key in result.Keys)
+            Assert.Contains(schema.Fields, field => field.Key == key);
     }
 
     [Fact]
@@ -272,11 +263,10 @@ public class ImageMetadataPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var image = ImageFixtures.Jpeg(200, 200);
-        var source = new ByteArrayMediaSource(image);
+        using var source = new MeteredImageStream(image);
         var plugin = new ImageMetadataPlugin(new ImagePluginOptions(maxSourceBytes: image.Length - 1));
 
-        await Assert.ThrowsAsync<ImageSourceTooLargeException>(() => plugin.ExtractAsync(
-            new MediaItem(".jpg", "image/jpeg", image.Length), source, null, CancellationToken.None));
+        await Assert.ThrowsAsync<ImageSourceTooLargeException>(() => GatheringTestInput.GatherAsync(plugin, ".jpg", source, "image/jpeg", token: CancellationToken.None));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -296,12 +286,11 @@ public class ImageMetadataPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var image = ImageFixtures.Jpeg(16, 16);
-        var source = new ByteArrayMediaSource(image);
+        using var source = new MeteredImageStream(image);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ImageMetadataPlugin().ExtractAsync(
-            new MediaItem(".jpg", "image/jpeg", image.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatheringTestInput.GatherAsync(new ImageMetadataPlugin(), ".jpg", source, "image/jpeg", token: cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -310,10 +299,9 @@ public class ImageMetadataPluginTests
     public async Task MetadataReads_ChargeEachByteExactlyOnce()
     {
         var image = ImageFixtures.JpegWithExif(1600, 1200, orientation: 1, new DateTime(2019, 3, 2, 1, 0, 0));
-        var source = new ByteArrayMediaSource(image);
+        using var source = new MeteredImageStream(image);
 
-        var result = await new ImageMetadataPlugin().ExtractAsync(
-            new MediaItem(".jpg", "image/jpeg", image.Length), source, null, CancellationToken.None);
+        var result = await GatheringTestInput.GatherAsync(new ImageMetadataPlugin(), ".jpg", source, "image/jpeg", token: CancellationToken.None);
 
         Assert.Equal(1600L, Integer(result, ImageSchema.Width));
         Assert.Equal(image.Length, source.ChargedBytes);
@@ -327,13 +315,12 @@ public class ImageMetadataPluginTests
         // the decoder is reading cannot cross back into managed code and takes the process down with it.
         // The plugin therefore reads the source itself, where the failure is an ordinary provider error.
         var image = ImageFixtures.Jpeg(200, 200);
-        var source = new ByteArrayMediaSource(image, budget: 64);
-        var item = new MediaItem(".jpg", "image/jpeg", image.Length);
+        using var source = new MeteredImageStream(image, budget: 64);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new ImageMetadataPlugin().ExtractAsync(item, source, null, CancellationToken.None));
+            () => GatheringTestInput.GatherAsync(new ImageMetadataPlugin(), ".jpg", source, "image/jpeg"));
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new ImagePreviewPlugin().GeneratePreviewAsync(item, source, null, CancellationToken.None));
+            () => GatheringTestInput.GatherAsync(new ImagePreviewPlugin(), ".jpg", source, "image/jpeg"));
     }
 
     [Fact]
@@ -346,25 +333,22 @@ public class ImageMetadataPluginTests
 
         Assert.Equal(24L, Integer(result, ImageSchema.Width));
         Assert.Equal(16L, Integer(result, ImageSchema.Height));
-        Assert.DoesNotContain(result.Values, field => field.Key == ImageSchema.CapturedAt);
+        Assert.DoesNotContain(ImageSchema.CapturedAt, result.Keys);
     }
 
-    private static Task<MediaExtractionResult> ExtractAsync(byte[] image, string extension, string contentType) =>
-        XmpTestServices.WithReader(new ImageMetadataPlugin()).ExtractAsync(
-            new MediaItem(extension, contentType, image.Length),
-            new ByteArrayMediaSource(image),
-            progress: null,
-            CancellationToken.None);
+    private static async Task<Dictionary<string, object>> ExtractAsync(byte[] image, string extension, string contentType)
+    {
+        using var source = new MeteredImageStream(image);
+        return await GatheringTestInput.GatherAsync(XmpTestServices.WithReader(new ImageMetadataPlugin()),
+            extension, source, contentType);
+    }
 
-    private static long Integer(MediaExtractionResult result, string key) =>
-        result.Values.Single(value => value.Key == key).Integer
-        ?? throw new InvalidOperationException($"Field '{key}' has no integer value.");
+    private static long Integer(IReadOnlyDictionary<string, object> result, string key) =>
+        Assert.IsType<long>(result[key]);
 
-    private static string Text(MediaExtractionResult result, string key) =>
-        result.Values.Single(value => value.Key == key).Text
-        ?? throw new InvalidOperationException($"Field '{key}' has no text value.");
+    private static string Text(IReadOnlyDictionary<string, object> result, string key) =>
+        Assert.IsType<string>(result[key]);
 
-    private static bool Boolean(MediaExtractionResult result, string key) =>
-        result.Values.Single(value => value.Key == key).Boolean
-        ?? throw new InvalidOperationException($"Field '{key}' has no boolean value.");
+    private static bool Boolean(IReadOnlyDictionary<string, object> result, string key) =>
+        Assert.IsType<bool>(result[key]);
 }

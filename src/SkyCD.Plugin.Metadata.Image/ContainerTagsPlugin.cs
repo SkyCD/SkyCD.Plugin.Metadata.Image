@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,21 +23,12 @@ public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private const int ProviderPriority = 10;
 
@@ -46,27 +38,29 @@ public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
     public MediaDescriptor Descriptor => new(ImageSchema.ContainerExtensions,
         ImageSchema.ContainerContentTypes, ImageSchema.ContainerTags, Priority: ProviderPriority);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (RawImagePlugin.Extensions.Contains(item.Extension, StringComparer.OrdinalIgnoreCase))
+        if (RawImagePlugin.Extensions.Contains("." + input.FileExtension, StringComparer.OrdinalIgnoreCase))
         {
-            return new MediaExtractionResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        var data = await SourcePrefix.ReadAsync(source, item.Length, MaxScanBytes, cancellationToken)
+        cancellationToken.ThrowIfCancellationRequested();
+        using var prefix = input.OpenFileStream(0, MaxScanBytes);
+        var data = new byte[prefix.Length];
+        var read = await prefix.ReadAtLeastAsync(data, data.Length, throwOnEndOfStream: false, cancellationToken)
             .ConfigureAwait(false);
-        progress?.Report(new MediaProgress(0.6));
+        if (read < data.Length)
+            Array.Resize(ref data, read);
+        input.Progress?.Report(new MediaProgress(0.6));
 
         // A damaged container must never fail the item; the reader yields an empty scan instead, and the
         // catalog keeps the file without tags.
         var embedded = EmbeddedMetadataReader.Read(data, XmpReader);
 
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(
-            MetadataValues.Build(embedded.Tags, ImageSchema.Tags, ImageSchema.Comment, ImageSchema.Rating));
+        input.Progress?.Report(new MediaProgress(1));
+        MetadataValues.Write(embedded.Tags, properties, ImageSchema.Tags, ImageSchema.Comment, ImageSchema.Rating);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

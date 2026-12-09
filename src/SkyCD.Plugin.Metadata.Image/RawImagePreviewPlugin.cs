@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Image.Models;
@@ -8,11 +9,23 @@ using SkyCD.SDK.Capabilities.Media;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class RawImagePreviewPlugin : IMediaPreviewCapability
+public sealed class RawImagePreviewPlugin : IMetadataGatherer
 {
-    public MediaDescriptor Descriptor => new(RawImagePlugin.Extensions, [], ContainerSchema.Preview, IndexTimePreview: true);
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Raw Image Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
 
-    public Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item, IMediaSource source, IProgress<MediaProgress>? progress, CancellationToken cancellationToken) =>
-        ContainerReader.PreviewAsync(item, source, RawImageReader.ReadPreview, progress, cancellationToken);
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
+    public MediaDescriptor Descriptor => new(RawImagePlugin.Extensions, [], ContainerSchema.Preview);
+
+    public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken) =>
+        ContainerReader.GatherPreviewAsync(SourceId, input, properties, RawImageReader.ReadPreview, cancellationToken);
 }

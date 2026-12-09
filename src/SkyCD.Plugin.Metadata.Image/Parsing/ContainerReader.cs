@@ -1,9 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using SkiaSharp;
-using SkyCD.Plugin.MediaMetadata.Models;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.SDK.Capabilities.Media;
@@ -19,42 +19,52 @@ internal static class ContainerReader
     internal const int DecodeBytes = 128 * MiB;
     internal const int ThumbnailEdge = 512;
 
-    public static async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item, IMediaSource source, Func<Input, Task<ContainerValues?>> read,
-        IProgress<MediaProgress>? progress, CancellationToken token)
+    public static async Task<MetadataGatheringResult> GatherAsync(
+        string sourceId, MetadataGatheringInput input, IDictionary<string, object> properties,
+        Func<Input, Task<ContainerValues?>> read, CancellationToken token)
     {
         ContainerValues? values = null;
         try
         {
             token.ThrowIfCancellationRequested();
-            values = await read(new Input(item, source, token)).ConfigureAwait(false);
+            values = await read(new Input(input, properties, token)).ConfigureAwait(false);
         }
         catch (Exception exception) when (IsUnreadable(exception))
         {
         }
 
         token.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(values?.Values ?? []);
+        input.Progress?.Report(new MediaProgress(1));
+        if (values is null)
+            return MetadataGatheringResult.Skip(sourceId);
+
+        foreach (var (key, value) in values.Values)
+            properties[key] = value;
+
+        return MetadataGatheringResult.Success(sourceId);
     }
 
-    public static async Task<MediaPreviewResult> PreviewAsync(
-        MediaItem item, IMediaSource source, Func<Input, Task<MediaPreviewArtifact?>> read,
-        IProgress<MediaProgress>? progress, CancellationToken token)
+    public static async Task<MetadataGatheringResult> GatherPreviewAsync(
+        string sourceId, MetadataGatheringInput input, IDictionary<string, object> properties,
+        Func<Input, Task<MediaPreviewArtifact?>> read, CancellationToken token)
     {
         MediaPreviewArtifact? artifact = null;
         try
         {
             token.ThrowIfCancellationRequested();
-            artifact = await read(new Input(item, source, token)).ConfigureAwait(false);
+            artifact = await read(new Input(input, properties, token)).ConfigureAwait(false);
         }
         catch (Exception exception) when (IsUnreadable(exception))
         {
         }
 
         token.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(1));
-        return new MediaPreviewResult(artifact is null ? [] : [artifact]);
+        input.Progress?.Report(new MediaProgress(1));
+        if (artifact is null)
+            return MetadataGatheringResult.Skip(sourceId);
+
+        properties[MetadataPropertyNames.Preview] = artifact;
+        return MetadataGatheringResult.Success(sourceId);
     }
 
     private static bool IsUnreadable(Exception exception) => exception is
@@ -66,50 +76,57 @@ internal static class ContainerReader
         or Docnet.Core.Exceptions.DocnetException or UglyToad.PdfPig.Core.PdfDocumentFormatException
         or UglyToad.PdfPig.Exceptions.PdfDocumentEncryptedException;
 
-    internal sealed class Input(MediaItem item, IMediaSource source, CancellationToken token)
+    internal sealed class Input(MetadataGatheringInput input, IDictionary<string, object> properties, CancellationToken token)
     {
         private byte[] prefix = [];
+        private long Length => ImageSourceReader.GetLength(input.Stream, properties);
 
-        public string Extension => item.Extension.TrimStart('.').ToLowerInvariant();
-        public long Length => source.Length > 0 ? source.Length : item.Length;
+        public string Extension => input.FileExtension ?? string.Empty;
         public CancellationToken Token => token;
-        public Stream OpenArchive() => new Paint.ArchiveSourceStream(source, Length, token);
+
+        public Stream OpenArchive()
+        {
+            token.ThrowIfCancellationRequested();
+            if (!input.Stream.CanSeek)
+                throw new NotSupportedException();
+
+            return input.OpenFileStream(0, Length);
+        }
 
         public async Task<byte[]> Prefix(int maxBytes)
         {
-            var target = (int)Math.Min(Math.Min(Length, maxBytes), Math.Min(maxBytes, source.RemainingReadBytes) + prefix.Length);
+            var length = Length;
+            var target = length > 0 ? (int)Math.Min(length, maxBytes) : maxBytes;
             if (target <= prefix.Length)
-            {
-                return target <= 0 ? [] : prefix[..target];
-            }
+                return prefix[..target];
 
             var offset = prefix.Length;
+            using var range = input.OpenFileStream(input.Stream.CanSeek ? offset : 0, target - offset);
             Array.Resize(ref prefix, target);
             while (offset < target)
             {
-                token.ThrowIfCancellationRequested();
-                var count = Math.Min(SourcePrefix.ChunkBytes, target - offset);
-                var block = await source.ReadAsync(offset, count, token).ConfigureAwait(false);
-                block.Span.CopyTo(prefix.AsSpan(offset));
-                offset += block.Length;
-                if (block.Length != count)
+                var count = Math.Min(ImageSourceReader.ChunkBytes, target - offset);
+                var read = await range.ReadAtLeastAsync(prefix.AsMemory(offset, count), count,
+                    throwOnEndOfStream: false, token).ConfigureAwait(false);
+                offset += read;
+                if (read < count)
                 {
                     Array.Resize(ref prefix, offset);
                     break;
                 }
             }
+
             return prefix;
         }
 
         public async Task<byte[]?> Whole(int maxBytes)
         {
-            if (Length <= 0 || Length > maxBytes || Length - prefix.Length > source.RemainingReadBytes)
-            {
+            var length = Length;
+            if (length <= 0 || length > maxBytes)
                 return null;
-            }
 
             var data = await Prefix(maxBytes).ConfigureAwait(false);
-            return data.LongLength == Length ? data : null;
+            return data.LongLength == length ? data : null;
         }
     }
 

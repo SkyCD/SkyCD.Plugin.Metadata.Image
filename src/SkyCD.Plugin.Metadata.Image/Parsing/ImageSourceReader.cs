@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing;
@@ -17,19 +18,22 @@ namespace SkyCD.Plugin.Metadata.Image.Parsing;
 /// </remarks>
 internal static class ImageSourceReader
 {
-    private const int ChunkBytes = 256 * 1024;
+    internal const int ChunkBytes = 256 * 1024;
+
+    internal static long GetLength(Stream source, IDictionary<string, object> properties) =>
+        source.CanSeek ? source.Length :
+        properties.TryGetValue("Length", out var value) && value is long length ? length : 0;
 
     public static async Task<byte[]> ReadAllAsync(
-        MediaItem item,
-        IMediaSource source,
+        Stream source,
+        IDictionary<string, object> properties,
         long maxSourceBytes,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var length = source.Length > 0 ? source.Length : item.Length;
+        var length = GetLength(source, properties);
         if (length <= 0)
         {
             throw new ImageDecodeException("the source is empty");
@@ -52,14 +56,14 @@ internal static class ImageSourceReader
             cancellationToken.ThrowIfCancellationRequested();
 
             var count = (int)Math.Min(ChunkBytes, length - offset);
-            var chunk = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (chunk.Length != count)
+            var read = await source.ReadAtLeastAsync(buffer.AsMemory((int)offset, count), count,
+                throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+            if (read != count)
             {
-                throw new ImageDecodeException($"the source returned {chunk.Length} of {count} requested bytes");
+                throw new ImageDecodeException($"the source returned {read} of {count} requested bytes");
             }
 
-            chunk.Span.CopyTo(buffer.AsSpan((int)offset, count));
-            offset += count;
+            offset += read;
         }
 
         return buffer;

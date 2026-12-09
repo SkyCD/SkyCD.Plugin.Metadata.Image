@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
@@ -11,7 +12,6 @@ using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.SDK.Capabilities.Media;
 using Xunit;
-using SkyCD.TestSupport;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 
@@ -45,14 +45,14 @@ public sealed class ContainerImageTests
         jpeg.CopyTo(bytes, 74);
 
         var metadata = await Extract(new PhotoshopDocumentPlugin(), ".psd", bytes);
-        Assert.Equal(640L, Field(metadata, "Width").Integer);
-        Assert.Equal(8L, Field(metadata, "BitDepth").Integer);
-        Assert.Equal("RGB", Field(metadata, "ColorMode").Text);
-        AssertPreview(Assert.Single((await Preview(new PhotoshopDocumentPreviewPlugin(), ".psd", bytes)).Artifacts),
+        Assert.Equal(640L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal(8L, Assert.IsType<long>(metadata["BitDepth"]));
+        Assert.Equal("RGB", Assert.IsType<string>(metadata["ColorMode"]));
+        AssertPreview(Assert.Single(await Preview(new PhotoshopDocumentPreviewPlugin(), ".psd", bytes)),
             "image/jpeg", 50, 20);
 
         var psb = await Extract(new PhotoshopDocumentPlugin(), ".psb", PhotoshopHeader(2, 26));
-        Assert.Equal("psb", Field(psb, "Format").Text);
+        Assert.Equal("psb", Assert.IsType<string>(psb["Format"]));
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class ContainerImageTests
 
         var result = await Preview(new PhotoshopDocumentPreviewPlugin(), ".psd", bytes);
 
-        AssertPreview(Assert.Single(result.Artifacts), "image/jpeg", width, height);
+        AssertPreview(Assert.Single(result), "image/jpeg", width, height);
     }
 
     [Theory]
@@ -95,10 +95,10 @@ public sealed class ContainerImageTests
         }
 
         var metadata = await Extract(new VectorImagePlugin(), extension, svg);
-        Assert.Equal(800L, Field(metadata, "Width").Integer);
-        Assert.Equal("Example", Field(metadata, "Title").Text);
-        Assert.Equal("Half filled", Field(metadata, "Comment").Text);
-        AssertPreview(Assert.Single((await Preview(new VectorImagePreviewPlugin(), extension, svg)).Artifacts),
+        Assert.Equal(800L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal("Example", Assert.IsType<string>(metadata["Title"]));
+        Assert.Equal("Half filled", Assert.IsType<string>(metadata["Comment"]));
+        AssertPreview(Assert.Single(await Preview(new VectorImagePreviewPlugin(), extension, svg)),
             "image/png", 512, 256);
     }
 
@@ -113,10 +113,10 @@ public sealed class ContainerImageTests
         var bytes = pdf.Build();
 
         var metadata = await Extract(new VectorImagePlugin(), ".ai", bytes);
-        Assert.Equal("Vector drawing", Field(metadata, "Title").Text);
-        Assert.Equal("Example artist", Field(metadata, "Author").Text);
-        Assert.Equal(80L, Field(metadata, "Width").Integer);
-        var artifact = Assert.Single((await Preview(new VectorImagePreviewPlugin(), ".ai", bytes)).Artifacts);
+        Assert.Equal("Vector drawing", Assert.IsType<string>(metadata["Title"]));
+        Assert.Equal("Example artist", Assert.IsType<string>(metadata["Author"]));
+        Assert.Equal(80L, Assert.IsType<long>(metadata["Width"]));
+        var artifact = Assert.Single(await Preview(new VectorImagePreviewPlugin(), ".ai", bytes));
         Assert.Equal((80, 40), ImageFixtures.Dimensions(artifact.Data));
     }
 
@@ -129,9 +129,9 @@ public sealed class ContainerImageTests
     {
         var bytes = "%!PS-Adobe-3.0 EPSF-3.0\n%%Title: Sample\n%%Creator: Example\n%%BoundingBox: -10 20 100 60\n"u8.ToArray();
         var metadata = await Extract(new VectorImagePlugin(), extension, bytes);
-        Assert.Equal(110L, Field(metadata, "Width").Integer);
-        Assert.Equal("Sample", Field(metadata, "Title").Text);
-        Assert.Empty((await Preview(new VectorImagePreviewPlugin(), extension, bytes)).Artifacts);
+        Assert.Equal(110L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal("Sample", Assert.IsType<string>(metadata["Title"]));
+        Assert.Empty(await Preview(new VectorImagePreviewPlugin(), extension, bytes));
     }
 
     [Theory]
@@ -149,41 +149,48 @@ public sealed class ContainerImageTests
 
         var bytes = stream.ToArray();
         var metadata = await Extract(new PaintDocumentPlugin(), extension, bytes);
-        Assert.Equal(90L, Field(metadata, "Width").Integer);
+        Assert.Equal(90L, Assert.IsType<long>(metadata["Width"]));
         if (extension == ".ora")
         {
-            Assert.Equal(1L, Field(metadata, "LayerCount").Integer);
+            Assert.Equal(1L, Assert.IsType<long>(metadata["LayerCount"]));
         }
-        AssertPreview(Assert.Single((await Preview(new PaintDocumentPreviewPlugin(), extension, bytes)).Artifacts),
+        AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), extension, bytes)),
             "image/png", 48, 24);
     }
 
     [Fact]
     public async Task ClipOpensTheEmbeddedDatabaseReadOnly()
     {
-        using var workspace = new TestWorkspace();
-        var path = workspace.GetPath("clip.sqlite");
-
-        var settings = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
-        using (var connection = new SqliteConnection(settings.ConnectionString))
+        var workspace = Directory.CreateTempSubdirectory();
+        try
         {
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = """
-                CREATE TABLE Canvas (CanvasWidth INTEGER, CanvasHeight INTEGER);
-                INSERT INTO Canvas VALUES (640, 480);
-                CREATE TABLE CanvasPreview (ImageData BLOB);
-                INSERT INTO CanvasPreview VALUES ($preview);
-                """;
-            command.Parameters.AddWithValue("$preview", ImageFixtures.OpaquePng(60, 40));
-            command.ExecuteNonQuery();
-        }
+            var path = Path.Combine(workspace.FullName, "clip.sqlite");
 
-        var bytes = new byte[128].Concat(await File.ReadAllBytesAsync(path)).ToArray();
-        var metadata = await Extract(new PaintDocumentPlugin(), ".clip", bytes);
-        Assert.Equal(640L, Field(metadata, "Width").Integer);
-        AssertPreview(Assert.Single((await Preview(new PaintDocumentPreviewPlugin(), ".clip", bytes)).Artifacts),
-            "image/jpeg", 60, 40);
+            var settings = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
+            using (var connection = new SqliteConnection(settings.ConnectionString))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = """
+                    CREATE TABLE Canvas (CanvasWidth INTEGER, CanvasHeight INTEGER);
+                    INSERT INTO Canvas VALUES (640, 480);
+                    CREATE TABLE CanvasPreview (ImageData BLOB);
+                    INSERT INTO CanvasPreview VALUES ($preview);
+                    """;
+                command.Parameters.AddWithValue("$preview", ImageFixtures.OpaquePng(60, 40));
+                command.ExecuteNonQuery();
+            }
+
+            var bytes = new byte[128].Concat(await File.ReadAllBytesAsync(path)).ToArray();
+            var metadata = await Extract(new PaintDocumentPlugin(), ".clip", bytes);
+            Assert.Equal(640L, Assert.IsType<long>(metadata["Width"]));
+            AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), ".clip", bytes)),
+                "image/jpeg", 60, 40);
+        }
+        finally
+        {
+            workspace.Delete(recursive: true);
+        }
     }
 
     [Fact]
@@ -192,8 +199,8 @@ public sealed class ContainerImageTests
         var bytes = new byte[128].Concat(ImageFixtures.OpaquePng(16, 12))
             .Concat(ImageFixtures.TransparentPng(96, 48)).ToArray();
         var metadata = await Extract(new PaintDocumentPlugin(), ".afphoto", bytes);
-        Assert.Equal(96L, Field(metadata, "Width").Integer);
-        AssertPreview(Assert.Single((await Preview(new PaintDocumentPreviewPlugin(), ".afphoto", bytes)).Artifacts),
+        Assert.Equal(96L, Assert.IsType<long>(metadata["Width"]));
+        AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), ".afphoto", bytes)),
             "image/png", 96, 48);
     }
 
@@ -202,10 +209,10 @@ public sealed class ContainerImageTests
     {
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "tiny-layer.xcf"));
         var metadata = await Extract(new PaintDocumentPlugin(), ".xcf", bytes);
-        Assert.Equal(4L, Field(metadata, "Width").Integer);
-        Assert.Equal(1L, Field(metadata, "LayerCount").Integer);
-        Assert.Equal("Test layer", Field(metadata, "Comment").Text);
-        AssertPreview(Assert.Single((await Preview(new PaintDocumentPreviewPlugin(), ".xcf", bytes)).Artifacts),
+        Assert.Equal(4L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal(1L, Assert.IsType<long>(metadata["LayerCount"]));
+        Assert.Equal("Test layer", Assert.IsType<string>(metadata["Comment"]));
+        AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), ".xcf", bytes)),
             "image/png", 4, 2);
     }
 
@@ -216,16 +223,16 @@ public sealed class ContainerImageTests
     {
         var bytes = extension == ".wmf" ? PlaceableWmf() : EnhancedMetafile();
         var metadata = await Extract(new VectorImagePlugin(), extension, bytes);
-        Assert.Equal(1440L, Field(metadata, "Width").Integer);
-        Assert.Equal(720L, Field(metadata, "Height").Integer);
+        Assert.Equal(1440L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal(720L, Assert.IsType<long>(metadata["Height"]));
         var preview = await Preview(new VectorImagePreviewPlugin(), extension, bytes);
         if (!NativeImageReader.CanRead(extension == ".wmf" ? MagickFormat.Wmf : MagickFormat.Emf))
         {
-            Assert.Empty(preview.Artifacts);
+            Assert.Empty(preview);
         }
         else
         {
-            var artifact = Assert.Single(preview.Artifacts);
+            var artifact = Assert.Single(preview);
             Assert.InRange(artifact.Data.Length, 1, 4 * 1024 * 1024);
             var (width, height) = ImageFixtures.Dimensions(artifact.Data);
             Assert.InRange(Math.Max(width, height), 1, 512);
@@ -281,21 +288,21 @@ public sealed class ContainerImageTests
     [Fact]
     public async Task TruncatedSourcesAndUnavailableArtifactsDoNotFailExtraction()
     {
-        Assert.Empty((await Extract(new RawImagePlugin(), ".nef", [1, 2])).Values);
-        Assert.Empty((await Preview(new RawImagePreviewPlugin(), ".nef", [1, 2])).Artifacts);
-        Assert.Empty((await Extract(new PaintDocumentPlugin(), ".clip", "SQLite format 3\0"u8.ToArray())).Values);
-        Assert.Empty((await Preview(new VectorImagePreviewPlugin(), ".svg", "<svg>"u8.ToArray())).Artifacts);
+        Assert.Empty(await Extract(new RawImagePlugin(), ".nef", [1, 2]));
+        Assert.Empty(await Preview(new RawImagePreviewPlugin(), ".nef", [1, 2]));
+        Assert.Empty(await Extract(new PaintDocumentPlugin(), ".clip", "SQLite format 3\0"u8.ToArray()));
+        Assert.Empty(await Preview(new VectorImagePreviewPlugin(), ".svg", "<svg>"u8.ToArray()));
     }
 
     [Fact]
     public async Task NewProvidersHonorCancellationBeforeReading()
     {
-        var source = new ByteArrayMediaSource([1]);
+        using var source = new MeteredImageStream([1]);
         var token = new CancellationToken(canceled: true);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new RawImagePlugin().ExtractAsync(new MediaItem(".dng", null, 1), source, null, token));
+            GatheringTestInput.GatherAsync(new RawImagePlugin(), ".dng", source, token: token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new PaintDocumentPreviewPlugin().GeneratePreviewAsync(new MediaItem(".xcf", null, 1), source, null, token));
+            GatheringTestInput.GatherAsync(new PaintDocumentPreviewPlugin(), ".xcf", source, token: token));
     }
 
     [Theory]
@@ -309,49 +316,46 @@ public sealed class ContainerImageTests
     [InlineData(".afphoto", true, 64)]
     public async Task LargeSourcesNeverReadPastTheFormatCap(string extension, bool preview, int mebibytes)
     {
-        var source = new SparseMediaSource();
-        var item = new MediaItem(extension, null, source.Length);
-        var token = CancellationToken.None;
-        if (preview)
+        using var source = new SparseImageStream();
+        IMetadataGatherer provider = (extension, preview) switch
         {
-            IMediaPreviewCapability provider = extension switch
-            {
-                ".dng" => new RawImagePreviewPlugin(),
-                ".psb" => new PhotoshopDocumentPreviewPlugin(),
-                _ => new PaintDocumentPreviewPlugin()
-            };
-            Assert.Empty((await provider.GeneratePreviewAsync(item, source, null, token)).Artifacts);
-        }
-        else
-        {
-            IMetadataGatherer provider = extension switch
-            {
-                ".dng" => new RawImagePlugin(),
-                ".psb" => new PhotoshopDocumentPlugin(),
-                _ => new PaintDocumentPlugin()
-            };
-            Assert.Empty(((await provider.GatherAsync(MetadataTarget.Text(extension), item.Properties,
-                new MetadataGatheringInput { File = item, FileSource = source }, token)).Extraction!).Values);
-        }
+            (".dng", true) => new RawImagePreviewPlugin(),
+            (".psb", true) => new PhotoshopDocumentPreviewPlugin(),
+            (_, true) => new PaintDocumentPreviewPlugin(),
+            (".dng", false) => new RawImagePlugin(),
+            (".psb", false) => new PhotoshopDocumentPlugin(),
+            _ => new PaintDocumentPlugin()
+        };
+
+        Assert.Empty(await GatheringTestInput.GatherAsync(provider, extension, source));
         Assert.Equal(mebibytes * 1024L * 1024, source.BytesRead);
     }
 
-    private sealed class SparseMediaSource : IMediaSource
+    private sealed class SparseImageStream : Stream
     {
-        private readonly byte[] block = new byte[256 * 1024];
-
-        public long Length => 129 * 1024 * 1024;
-
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => 129 * 1024 * 1024;
+        public override long Position { get; set; }
         public long BytesRead { get; private set; }
 
-        public ValueTask<ReadOnlyMemory<byte>> ReadAsync(long offset, int count, CancellationToken cancellationToken)
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Assert.Equal(BytesRead, offset);
-            Assert.InRange(count, 1, block.Length);
-            BytesRead += count;
-            return ValueTask.FromResult((ReadOnlyMemory<byte>)block.AsMemory(0, count));
+            Assert.Equal(BytesRead, Position);
+            Assert.InRange(buffer.Length, 1, 256 * 1024);
+            buffer.Span.Clear();
+            BytesRead += buffer.Length;
+            Position += buffer.Length;
+            return ValueTask.FromResult(buffer.Length);
         }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void Flush() => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     [Fact]
@@ -390,20 +394,19 @@ public sealed class ContainerImageTests
     }
 
 
-    private static async Task<MediaExtractionResult> Extract(IMetadataGatherer capability, string extension, byte[] bytes)
+    private static async Task<Dictionary<string, object>> Extract(IMetadataGatherer capability, string extension, byte[] bytes)
     {
-        var item = new MediaItem(extension, null, bytes.Length);
-        var result = await capability.GatherAsync(MetadataTarget.Text(extension), item.Properties,
-            new MetadataGatheringInput { File = item, FileSource = new ByteArrayMediaSource(bytes) },
-            CancellationToken.None);
-        return Assert.IsType<MediaExtractionResult>(result.Extraction);
+        using var stream = new MemoryStream(bytes, writable: false);
+        return await GatheringTestInput.GatherAsync(capability, extension, stream);
     }
 
-    private static Task<MediaPreviewResult> Preview(IMediaPreviewCapability capability, string extension, byte[] bytes) =>
-        capability.GeneratePreviewAsync(new MediaItem(extension, null, bytes.Length), new ByteArrayMediaSource(bytes), null, CancellationToken.None);
-
-    private static MediaMetadataValue Field(MediaExtractionResult result, string name) =>
-        Assert.Single(result.Values, value => value.Key == name);
+    private static async Task<MediaPreviewArtifact[]> Preview(IMetadataGatherer capability, string extension, byte[] bytes)
+    {
+        var properties = await Extract(capability, extension, bytes);
+        return properties.TryGetValue(MetadataPropertyNames.Preview, out var image)
+            ? [Assert.IsType<MediaPreviewArtifact>(image)]
+            : [];
+    }
 
     private static void AssertPreview(MediaPreviewArtifact artifact, string mimeType, int width, int height)
     {
@@ -412,15 +415,15 @@ public sealed class ContainerImageTests
         Assert.Equal((width, height), ImageFixtures.Dimensions(artifact.Data.ToArray()));
     }
 
-    private static void AssertPair(IMetadataGatherer metadata, IMediaPreviewCapability preview,
+    private static void AssertPair(IMetadataGatherer metadata, IMetadataGatherer preview,
         string schema, string[] extensions)
     {
         Assert.Equal(extensions, metadata.FileDescriptor!.Extensions);
-        Assert.Equal(extensions, preview.Descriptor.Extensions);
+        Assert.Equal(extensions, preview.FileDescriptor!.Extensions);
         Assert.Equal(schema, metadata.FileDescriptor!.Schema.Id);
-        Assert.Equal(1, metadata.FileDescriptor!.Schema.Version);
-        Assert.Equal("skycd.image.container.preview", preview.Descriptor.Schema.Id);
-        Assert.Equal(1, preview.Descriptor.Schema.Version);
-        Assert.True(preview.Descriptor.IndexTimePreview);
+        Assert.Equal(2, metadata.FileDescriptor!.Schema.Version);
+        Assert.Equal("skycd.image.container.preview", preview.FileDescriptor!.Schema.Id);
+        Assert.Equal(2, preview.FileDescriptor!.Schema.Version);
+        Assert.Contains(preview.FileDescriptor!.Schema.Fields, field => field.Key == MetadataPropertyNames.Preview);
     }
 }

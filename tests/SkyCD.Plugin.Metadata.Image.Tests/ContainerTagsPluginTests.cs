@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
 using Xunit;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.TestSupport;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 
@@ -26,7 +25,7 @@ public sealed class ContainerTagsPluginTests
             MetadataFixtures.Utf16(0x9C9E, "family; holiday", littleEndian: true),
             MetadataFixtures.Short(0x4746, 4, littleEndian: true));
 
-        var values = (await ExtractAsync(data, ".tif")).Values;
+        var values = await ExtractAsync(data, ".tif");
 
         Assert.Equal("Scanned photograph", Text(values, ImageSchema.Comment));
         Assert.Equal("family; holiday", Text(values, ImageSchema.Tags));
@@ -41,7 +40,7 @@ public sealed class ContainerTagsPluginTests
             MetadataFixtures.Utf16(0x9C9E, "archive; 1999", littleEndian: true),
             MetadataFixtures.Short(0x4746, 2, littleEndian: false));
 
-        var values = (await ExtractAsync(data, ".tiff")).Values;
+        var values = await ExtractAsync(data, ".tiff");
 
         Assert.Equal("archive; 1999", Text(values, ImageSchema.Tags));
         Assert.Equal(2L, Integer(values, ImageSchema.Rating));
@@ -53,7 +52,7 @@ public sealed class ContainerTagsPluginTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Short(0x4749, 50, littleEndian: true));
 
-        var values = (await ExtractAsync(data, ".tif")).Values;
+        var values = await ExtractAsync(data, ".tif");
 
         Assert.Equal(3L, Integer(values, ImageSchema.Rating));
     }
@@ -65,7 +64,7 @@ public sealed class ContainerTagsPluginTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Short(0x4746, 25, littleEndian: true));
 
-        var values = (await ExtractAsync(data, ".tif")).Values;
+        var values = await ExtractAsync(data, ".tif");
 
         Assert.Equal(2L, Integer(values, ImageSchema.Rating));
     }
@@ -80,7 +79,7 @@ public sealed class ContainerTagsPluginTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Raw(0x02BC, packet));
 
-        var values = (await ExtractAsync(data, ".tif")).Values;
+        var values = await ExtractAsync(data, ".tif");
 
         Assert.Equal("raw; edited", Text(values, ImageSchema.Tags));
         Assert.Equal("Developed in-camera", Text(values, ImageSchema.Comment));
@@ -95,7 +94,7 @@ public sealed class ContainerTagsPluginTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Raw(0x83BB, iim));
 
-        var values = (await ExtractAsync(data, ".tif")).Values;
+        var values = await ExtractAsync(data, ".tif");
 
         Assert.Equal("alpha; beta", Text(values, ImageSchema.Tags));
         Assert.Equal("Caption written by the IPTC editor", Text(values, ImageSchema.Comment));
@@ -107,7 +106,7 @@ public sealed class ContainerTagsPluginTests
         var packet = Encoding.UTF8.GetBytes(MetadataFixtures.Xmp(microsoftRating: 80));
         var data = MetadataFixtures.Tiff(littleEndian: true, MetadataFixtures.Raw(0x02BC, packet));
 
-        var values = (await ExtractAsync(data, ".tif")).Values;
+        var values = await ExtractAsync(data, ".tif");
 
         Assert.Equal(4L, Integer(values, ImageSchema.Rating));
     }
@@ -120,7 +119,7 @@ public sealed class ContainerTagsPluginTests
 
         var result = await ExtractAsync(data, ".tif");
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Theory]
@@ -131,7 +130,7 @@ public sealed class ContainerTagsPluginTests
     {
         var result = await ExtractAsync(Encoding.UTF8.GetBytes(payload), ".tif");
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -143,16 +142,15 @@ public sealed class ContainerTagsPluginTests
 
         var result = await ExtractAsync(data, ".tif");
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
     public async Task EmptySource_ReturnsNoValues()
     {
-        var result = await new ContainerTagsPlugin().ExtractAsync(new MediaItem(".tif", null, 0),
-            new ByteArrayMediaSource([]), null, CancellationToken.None);
+        var result = await ExtractAsync([], ".tif");
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -165,9 +163,11 @@ public sealed class ContainerTagsPluginTests
         filler.CopyTo(data, 0);
         tiff.CopyTo(data, filler.Length);
 
-        var result = await ExtractAsync(data, ".tif");
+        using var source = new MeteredImageStream(data, budget: filler.Length);
+        var result = await GatheringTestInput.GatherAsync(new ContainerTagsPlugin(), ".tif", source);
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
+        Assert.Equal(filler.Length, source.ChargedBytes);
     }
 
     [Fact]
@@ -176,22 +176,17 @@ public sealed class ContainerTagsPluginTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ContainerTagsPlugin().ExtractAsync(
-            new MediaItem(".tif", null, 10),
-            new ByteArrayMediaSource(MetadataFixtures.Tiff(littleEndian: true)),
-            null,
-            cancellation.Token));
+        using var source = new MeteredImageStream(MetadataFixtures.Tiff(littleEndian: true));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            GatheringTestInput.GatherAsync(new ContainerTagsPlugin(), ".tif", source, token: cancellation.Token));
     }
 
     [Fact]
     public async Task Progress_ReachesCompletion()
     {
         var reports = new RecordingProgress();
-        await new ContainerTagsPlugin().ExtractAsync(
-            new MediaItem(".tif", null, 10),
-            new ByteArrayMediaSource(MetadataFixtures.Tiff(littleEndian: true)),
-            reports,
-            CancellationToken.None);
+        using var source = new MeteredImageStream(MetadataFixtures.Tiff(littleEndian: true));
+        await GatheringTestInput.GatherAsync(new ContainerTagsPlugin(), ".tif", source, progress: reports);
 
         Assert.NotEmpty(reports.Fractions);
         Assert.Equal(1, reports.Fractions[^1]);
@@ -208,21 +203,21 @@ public sealed class ContainerTagsPluginTests
         Assert.DoesNotContain(".png", descriptor.Extensions);
         Assert.DoesNotContain(".xmp", descriptor.Extensions);
         Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.Schema.Id);
-        Assert.Equal(MediaMetadataFieldRole.Tags,
-            descriptor.Schema.Fields.Single(field => field.Key == ImageSchema.Tags).Role);
-        Assert.Equal(MediaMetadataType.Integer,
-            descriptor.Schema.Fields.Single(field => field.Key == ImageSchema.Rating).Type);
+        Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Tags);
+        Assert.Contains(descriptor.Schema.Fields, field => field.Key == ImageSchema.Rating);
     }
 
-    private static async Task<MediaExtractionResult> ExtractAsync(byte[] data, string extension) =>
-        await XmpTestServices.WithReader(new ContainerTagsPlugin()).ExtractAsync(new MediaItem(extension, null, data.Length),
-            new ByteArrayMediaSource(data), null, CancellationToken.None);
+    private static async Task<Dictionary<string, object>> ExtractAsync(byte[] data, string extension)
+    {
+        using var source = new MeteredImageStream(data);
+        return await GatheringTestInput.GatherAsync(XmpTestServices.WithReader(new ContainerTagsPlugin()), extension, source);
+    }
 
-    private static string? Text(IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.SingleOrDefault(value => value.Key == key)?.Text;
+    private static string? Text(IReadOnlyDictionary<string, object> values, string key) =>
+        values.TryGetValue(key, out var value) ? Assert.IsType<string>(value) : null;
 
-    private static long? Integer(IReadOnlyList<MediaMetadataValue> values, string key) =>
-        values.SingleOrDefault(value => value.Key == key)?.Integer;
+    private static long? Integer(IReadOnlyDictionary<string, object> values, string key) =>
+        values.TryGetValue(key, out var value) ? Assert.IsType<long>(value) : null;
 
     /// <summary>Synchronous progress recorder; <see cref="Progress{T}"/> posts asynchronously without a UI context.</summary>
     private sealed class RecordingProgress : IProgress<MediaProgress>
