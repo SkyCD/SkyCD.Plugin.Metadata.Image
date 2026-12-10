@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,9 +28,9 @@ public sealed class ContainerTagsPluginTests
 
         var values = await ExtractAsync(data, ".tif");
 
-        Assert.Equal("Scanned photograph", Text(values, ImageSchema.Comment));
-        Assert.Equal("family; holiday", Text(values, ImageSchema.Tags));
-        Assert.Equal(4L, Integer(values, ImageSchema.Rating));
+        Assert.Equal("Scanned photograph", Text(values, KnownPropertyKeys.Comment));
+        Assert.Equal("family; holiday", Text(values, KnownPropertyKeys.Tags));
+        Assert.Equal(4L, Integer(values, KnownPropertyKeys.Rating));
     }
 
     [Fact]
@@ -42,8 +43,8 @@ public sealed class ContainerTagsPluginTests
 
         var values = await ExtractAsync(data, ".tiff");
 
-        Assert.Equal("archive; 1999", Text(values, ImageSchema.Tags));
-        Assert.Equal(2L, Integer(values, ImageSchema.Rating));
+        Assert.Equal("archive; 1999", Text(values, KnownPropertyKeys.Tags));
+        Assert.Equal(2L, Integer(values, KnownPropertyKeys.Rating));
     }
 
     [Fact]
@@ -54,7 +55,7 @@ public sealed class ContainerTagsPluginTests
 
         var values = await ExtractAsync(data, ".tif");
 
-        Assert.Equal(3L, Integer(values, ImageSchema.Rating));
+        Assert.Equal(3L, Integer(values, KnownPropertyKeys.Rating));
     }
 
     [Fact]
@@ -66,7 +67,7 @@ public sealed class ContainerTagsPluginTests
 
         var values = await ExtractAsync(data, ".tif");
 
-        Assert.Equal(2L, Integer(values, ImageSchema.Rating));
+        Assert.Equal(2L, Integer(values, KnownPropertyKeys.Rating));
     }
 
     [Fact]
@@ -81,9 +82,9 @@ public sealed class ContainerTagsPluginTests
 
         var values = await ExtractAsync(data, ".tif");
 
-        Assert.Equal("raw; edited", Text(values, ImageSchema.Tags));
-        Assert.Equal("Developed in-camera", Text(values, ImageSchema.Comment));
-        Assert.Equal(5L, Integer(values, ImageSchema.Rating));
+        Assert.Equal("raw; edited", Text(values, KnownPropertyKeys.Tags));
+        Assert.Equal("Developed in-camera", Text(values, KnownPropertyKeys.Comment));
+        Assert.Equal(5L, Integer(values, KnownPropertyKeys.Rating));
     }
 
     [Fact]
@@ -96,8 +97,8 @@ public sealed class ContainerTagsPluginTests
 
         var values = await ExtractAsync(data, ".tif");
 
-        Assert.Equal("alpha; beta", Text(values, ImageSchema.Tags));
-        Assert.Equal("Caption written by the IPTC editor", Text(values, ImageSchema.Comment));
+        Assert.Equal("alpha; beta", Text(values, KnownPropertyKeys.Tags));
+        Assert.Equal("Caption written by the IPTC editor", Text(values, KnownPropertyKeys.Comment));
     }
 
     [Fact]
@@ -108,7 +109,7 @@ public sealed class ContainerTagsPluginTests
 
         var values = await ExtractAsync(data, ".tif");
 
-        Assert.Equal(4L, Integer(values, ImageSchema.Rating));
+        Assert.Equal(4L, Integer(values, KnownPropertyKeys.Rating));
     }
 
     [Fact]
@@ -204,7 +205,7 @@ public sealed class ContainerTagsPluginTests
         Assert.DoesNotContain(".xmp", descriptor.Extensions);
         Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.Schema.Id);
         Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Tags);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == ImageSchema.Rating);
+        Assert.Contains(descriptor.Schema.Fields, field => field.Key == KnownPropertyKeys.Rating);
     }
 
     private static async Task<Dictionary<string, object>> ExtractAsync(byte[] data, string extension)
