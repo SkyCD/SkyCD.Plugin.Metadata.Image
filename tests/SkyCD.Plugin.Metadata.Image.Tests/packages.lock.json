@@ -22,7 +22,7 @@
         "type": "Direct",
         "requested": "[0.1.4, 0.1.4]",
         "resolved": "0.1.4",
-        "contentHash": "Rnytt34xvMicVtZ6KN8NI5UHp3YpSTA9zube51VpctLNp954XsaUOV1QQlI9qJ7AM/mtcRv2Xx3sEQxMOqlD9A==",
+        "contentHash": "uHCjdP/QsA9J8aMxdgTWpX4xTX9Vupkjemd6yw+airUCox66AJxCS5Fl5aGRW7AuAqCctGw4Eq18fapgsfZAtg==",
         "dependencies": {
           "SkyCD.SDK": "[3.0.0-alpha.45]",
           "XmpCore": "6.1.10.1"
@@ -176,6 +176,15 @@
         "resolved": "3.119.4",
         "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
       },
+      "SkyCD.Plugin.Imaging": {
+        "type": "Transitive",
+        "resolved": "0.1.0",
+        "contentHash": "6bt8Zyo+as0QQdAIx0uFrkKr+qP2O5h5x1HHgUyYEylr6abiWjP7AyUDeKQ/syJ1pOZgHjLojaTrNkV+r82o1g==",
+        "dependencies": {
+          "SkiaSharp": "3.119.4",
+          "SkiaSharp.NativeAssets.Linux": "3.119.4"
+        }
+      },
       "SQLite": {
         "type": "Transitive",
         "resolved": "3.53.4",
@@ -322,6 +331,7 @@
           "SkiaSharp.NativeAssets.Linux": "[3.119.4, )",
           "SkiaSharp.NativeAssets.Win32": "[3.119.4, )",
           "SkiaSharp.NativeAssets.macOS": "[3.119.4, )",
+          "SkyCD.Plugin.Imaging": "[0.1.0, )",
           "SkyCD.SDK": "[3.0.0-alpha.45, 3.0.0-alpha.45]",
           "Svg.Skia": "[4.9.1, 4.9.1]"
         }
