@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Buffers.Binary;
 using System.Globalization;
@@ -46,9 +47,9 @@ internal static class VectorImageReader
         {
             using var pdf = PdfDocument.Open(data);
             var info = pdf.Information;
-            values.Text("Title", info.Title);
-            values.Text("Author", info.Author);
-            values.Text("Software", info.Creator ?? info.Producer);
+            values.Text(KnownPropertyKeys.Title, info.Title);
+            values.Text(KnownPropertyKeys.Author, info.Author);
+            values.Text(KnownPropertyKeys.Software, info.Creator ?? info.Producer);
             var date = info.CreationDate ?? info.ModifiedDate;
             if (date?.StartsWith("D:", StringComparison.Ordinal) == true)
             {
@@ -57,7 +58,7 @@ internal static class VectorImageReader
             if (DateTimeOffset.TryParseExact(date, ["yyyyMMddHHmmsszzz", "yyyyMMddHHmmss'Z'", "yyyyMMddHHmmss", "yyyyMMdd"],
                 CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var timestamp))
             {
-                values.Timestamp("CapturedAt", timestamp);
+                values.Timestamp(KnownPropertyKeys.CapturedAt, timestamp);
             }
             if (pdf.NumberOfPages > 0)
             {
@@ -115,24 +116,24 @@ internal static class VectorImageReader
         var box = Numbers((string?)root.Attribute("viewBox"));
         values.Size(Length((string?)root.Attribute("width")) ?? (box.Length == 4 ? Dimension(box[2]) : 0),
             Length((string?)root.Attribute("height")) ?? (box.Length == 4 ? Dimension(box[3]) : 0));
-        values.Text("Title", root.Elements().FirstOrDefault(node => node.Name.LocalName == "title")?.Value);
+        values.Text(KnownPropertyKeys.Title, root.Elements().FirstOrDefault(node => node.Name.LocalName == "title")?.Value);
         var comment = root.Elements().FirstOrDefault(node => node.Name.LocalName == "desc")?.Value;
         var rdf = root.Descendants(XName.Get("RDF", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")).FirstOrDefault();
         if (rdf is not null && xmpReader?.ReadPacket(
             Encoding.UTF8.GetBytes(rdf.ToString(SaveOptions.DisableFormatting))) is { } xmp)
         {
-            var scan = new SkyCD.Plugin.MediaMetadata.Parsing.MetadataScan();
+            var scan = new PropertiesCollection(collecting: true);
             foreach (var keyword in xmp.Keywords)
             {
-                scan.AddKeyword(keyword);
+                scan[KnownPropertyKeys.Tags] = keyword;
             }
-            scan.SetComment(xmp.Comment ?? comment);
-            scan.SetRating(xmp.Rating);
+            scan[KnownPropertyKeys.Comment] = xmp.Comment ?? comment;
+            scan[KnownPropertyKeys.Rating] = EmbeddedMetadataReader.ToStars(xmp.Rating);
             values.AddEmbedded(new EmbeddedMetadata(scan, null));
         }
         else
         {
-            values.Text("Comment", comment);
+            values.Text(KnownPropertyKeys.Comment, comment);
         }
         return values;
     }
@@ -226,11 +227,11 @@ internal static class VectorImageReader
                 case "%%HiResBoundingBox" when preciseBox.Length == 0: preciseBox = Numbers(value); break;
             }
         }
-        values.Text("Title", title);
-        values.Text("Software", creator);
+        values.Text(KnownPropertyKeys.Title, title);
+        values.Text(KnownPropertyKeys.Software, creator);
         if (DateTimeOffset.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var timestamp))
         {
-            values.Timestamp("CapturedAt", timestamp);
+            values.Timestamp(KnownPropertyKeys.CapturedAt, timestamp);
         }
         box = preciseBox.Length == 4 ? preciseBox : box;
         if (box.Length == 4)

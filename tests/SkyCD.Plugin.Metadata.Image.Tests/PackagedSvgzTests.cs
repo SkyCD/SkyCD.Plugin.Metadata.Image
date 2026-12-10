@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.IO;
 using System.Reflection;
@@ -43,7 +44,7 @@ public sealed class PackagedSvgzTests
 
             source.Position = 0;
             var properties = await GatheringTestInput.GatherAsync(preview, extension, source, "image/svg+xml");
-            var artifact = Assert.IsType<MediaPreviewArtifact>(properties[MetadataPropertyNames.Preview]);
+            var artifact = Assert.IsType<MediaPreviewArtifact>(properties[KnownPropertyKeys.Thumbnail]);
             Assert.Equal("image/jpeg", artifact.ContentType);
             Assert.Equal((320, 180), ImageFixtures.Dimensions(artifact.Data));
             return artifact;

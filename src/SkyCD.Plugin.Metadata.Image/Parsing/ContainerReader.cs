@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -63,7 +64,7 @@ internal static class ContainerReader
         if (artifact is null)
             return MetadataGatheringResult.Skip(sourceId);
 
-        properties[MetadataPropertyNames.Preview] = artifact;
+        properties[KnownPropertyKeys.Thumbnail] = artifact;
         return MetadataGatheringResult.Success(sourceId);
     }
 

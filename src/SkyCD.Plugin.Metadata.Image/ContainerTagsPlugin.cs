@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.Plugin.MediaMetadata.Models;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -60,7 +59,7 @@ public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
         var embedded = EmbeddedMetadataReader.Read(data, XmpReader);
 
         input.Progress?.Report(new MediaProgress(1));
-        MetadataValues.Write(embedded.Tags, properties, ImageSchema.Tags, ImageSchema.Comment, ImageSchema.Rating);
+        embedded.WriteProperties(properties);
         return MetadataGatheringResult.Success(SourceId);
     }
 }

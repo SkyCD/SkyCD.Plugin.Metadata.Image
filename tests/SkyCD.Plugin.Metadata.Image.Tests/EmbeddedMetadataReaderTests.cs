@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Text;
 using SkyCD.Plugin.Metadata.Image.Parsing;
@@ -59,7 +60,7 @@ public sealed class EmbeddedMetadataReaderTests
     }
 
     [Fact]
-    public void XmpCaptionAndRating_WinOverTheExifDirectory()
+    public void LongerExifCaptionAndFirstXmpRatingAreCollected()
     {
         var packet = Encoding.UTF8.GetBytes(MetadataFixtures.Xmp(
             keywords: ["from xmp"], description: "XMP caption", rating: 5));
@@ -71,9 +72,9 @@ public sealed class EmbeddedMetadataReaderTests
 
         var scan = EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags;
 
-        Assert.Equal("XMP caption", scan.Comment);
-        Assert.Equal(5, scan.Rating);
-        Assert.Equal(["from xmp", "from xp"], scan.Keywords);
+        Assert.Equal("EXIF description", scan[KnownPropertyKeys.Comment]);
+        Assert.Equal(5L, scan[KnownPropertyKeys.Rating]);
+        Assert.Equal("from xmp; from xp", scan[KnownPropertyKeys.Tags]);
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public sealed class EmbeddedMetadataReaderTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Utf16(0x9C9C, "Caption written by Explorer", littleEndian: true));
 
-        Assert.Equal("Caption written by Explorer", EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags.Comment);
+        Assert.Equal("Caption written by Explorer", EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags[KnownPropertyKeys.Comment]);
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public sealed class EmbeddedMetadataReaderTests
         Encoding.BigEndianUnicode.GetBytes("Sunset").CopyTo(payload, 8);
         var data = MetadataFixtures.Tiff(littleEndian: true, MetadataFixtures.Raw(0x9286, payload, type: 7));
 
-        Assert.Equal("Sunset", EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags.Comment);
+        Assert.Equal("Sunset", EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags[KnownPropertyKeys.Comment]);
     }
 
     [Fact]
@@ -102,6 +103,6 @@ public sealed class EmbeddedMetadataReaderTests
         var data = MetadataFixtures.Tiff(littleEndian: true,
             MetadataFixtures.Short(0x4749, 50, littleEndian: true));
 
-        Assert.Equal(3, EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags.Rating);
+        Assert.Equal(3L, EmbeddedMetadataReader.Read(data, XmpTestServices.Reader).Tags[KnownPropertyKeys.Rating]);
     }
 }

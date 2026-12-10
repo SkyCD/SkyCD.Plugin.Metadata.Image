@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.Plugin.MediaMetadata.Models;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -73,7 +72,7 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
             properties[ImageSchema.CapturedAt] = timestamp;
         }
 
-        MetadataValues.Write(embedded.Tags, properties, ImageSchema.Tags, ImageSchema.Comment, ImageSchema.Rating);
+        embedded.WriteProperties(properties);
 
         return MetadataGatheringResult.Success(SourceId);
     }
