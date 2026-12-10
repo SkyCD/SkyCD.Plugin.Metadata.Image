@@ -38,9 +38,9 @@ public sealed class PackagedSvgzTests
         {
             using var source = new MemoryStream(input, writable: false);
             var result = await GatheringTestInput.GatherAsync(metadata, extension, source, "image/svg+xml");
-            Assert.Equal(extension.TrimStart('.'), Assert.IsType<string>(result["Format"]));
-            Assert.Equal(320L, Assert.IsType<long>(result["Width"]));
-            Assert.Equal(180L, Assert.IsType<long>(result["Height"]));
+            Assert.Equal(extension.TrimStart('.'), Assert.IsType<string>(result[KnownPropertyKeys.Format]));
+            Assert.Equal(320L, Assert.IsType<long>(result[KnownPropertyKeys.Width]));
+            Assert.Equal(180L, Assert.IsType<long>(result[KnownPropertyKeys.Height]));
 
             source.Position = 0;
             var properties = await GatheringTestInput.GatherAsync(preview, extension, source, "image/svg+xml");
