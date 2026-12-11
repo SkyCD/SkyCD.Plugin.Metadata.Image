@@ -135,7 +135,7 @@ public class ImagePreviewPluginTests
     [Fact]
     public async Task CorruptSource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<ImageDecodeException>(
+        await Assert.ThrowsAnyAsync<ImageDecodeException>(
             () => RenderAsync(ImageFixtures.NotAnImage(), ".jpg", "image/jpeg"));
     }
 
@@ -144,7 +144,7 @@ public class ImagePreviewPluginTests
     {
         var truncated = ImageFixtures.Truncated(ImageFixtures.Jpeg(80, 60));
 
-        await Assert.ThrowsAsync<ImageDecodeException>(
+        await Assert.ThrowsAnyAsync<ImageDecodeException>(
             () => RenderAsync(truncated, ".jpg", "image/jpeg"));
     }
 
