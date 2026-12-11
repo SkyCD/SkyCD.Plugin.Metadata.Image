@@ -1,0 +1,14 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        image:
+          exceptions:
+            image_empty_dimensions_exception: "Vaizdo matmenys netinkami."
+            image_empty_source_exception: "Vaizdo šaltinis tuščias."
+            image_incomplete_read_exception: "Vaizdo failas baigėsi anksčiau, nei perskaityti visi numatyti duomenys."
+            image_pixel_decode_exception: "Nepavyko iškoduoti vaizdo pikselių."
+            image_source_too_large_exception: "Vaizdas viršija palaikomą dydžio ribą."
+            image_surface_allocation_exception: "Nepavyko sukurti nurodytų matmenų vaizdo peržiūros."
+            image_thumbnail_encode_exception: "Nepavyko užkoduoti vaizdo miniatiūros."
+            image_unrecognized_container_exception: "Nepavyko atpažinti vaizdo failo formato."
