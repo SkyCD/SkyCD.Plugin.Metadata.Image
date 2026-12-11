@@ -39,8 +39,7 @@ internal static class ContainerReader
         if (values is null)
             return MetadataGatheringResult.Skip(sourceId);
 
-        foreach (var (key, value) in values.Values)
-            properties[key] = value;
+        values.WriteProperties(properties);
 
         return MetadataGatheringResult.Success(sourceId);
     }

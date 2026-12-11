@@ -122,14 +122,12 @@ internal static class VectorImageReader
         if (rdf is not null && xmpReader?.ReadPacket(
             Encoding.UTF8.GetBytes(rdf.ToString(SaveOptions.DisableFormatting))) is { } xmp)
         {
-            var scan = new PropertiesCollection(collecting: true);
-            foreach (var keyword in xmp.Keywords)
-            {
-                scan[KnownPropertyKeys.Tags] = keyword;
-            }
-            scan[KnownPropertyKeys.Comment] = xmp.Comment ?? comment;
-            scan[KnownPropertyKeys.Rating] = EmbeddedMetadataReader.ToStars(xmp.Rating);
-            values.AddEmbedded(new EmbeddedMetadata(scan, null));
+            values.AddEmbedded(new EmbeddedMetadata(
+            [
+                (KnownPropertyKeys.Tags, string.Join("; ", xmp.Keywords)),
+                (KnownPropertyKeys.Comment, xmp.Comment ?? comment),
+                (KnownPropertyKeys.Rating, EmbeddedMetadataReader.ToStars(xmp.Rating))
+            ], null));
         }
         else
         {

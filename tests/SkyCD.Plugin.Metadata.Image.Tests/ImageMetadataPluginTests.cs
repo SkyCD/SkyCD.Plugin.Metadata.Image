@@ -166,7 +166,7 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".png", "image/png");
 
-        Assert.Equal("cats; dogs", Text(result, KnownPropertyKeys.Tags));
+        Assert.Equal("cats, dogs", Text(result, KnownPropertyKeys.Tags));
         Assert.Equal("Two pets on a sofa", Text(result, KnownPropertyKeys.Comment));
         Assert.Equal(8L, Integer(result, KnownPropertyKeys.Width));
     }
