@@ -20,7 +20,7 @@ internal static class GatheringTestInput
         if (contentType is not null)
             properties[KnownPropertyKeys.MimeType] = contentType;
 
-        using var input = new MetadataGatheringInput(fileName, source) { Progress = progress, Properties = properties };
+        using var input = new MetadataGatheringInput(fileName, source) { Progress = progress, MimeType = contentType };
         var target = MetadataTarget.Text(fileName);
         if (!gatherer.IsSupported(input)) return [];
         await gatherer.GatherAsync(target, properties, input, token);
