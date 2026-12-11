@@ -11,11 +11,9 @@ namespace SkyCD.Plugin.Metadata.Image;
 
 public sealed class VectorImagePreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Vector Image Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -23,7 +21,14 @@ public sealed class VectorImagePreviewPlugin : IMetadataGatherer
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public MediaDescriptor Descriptor => ContainerSchema.Preview with { Extensions = VectorImagePlugin.Extensions };
+    public string OutputSchemaId => "skycd.image.container.preview";
+    public int OutputSchemaVersion => 3;
+    public IReadOnlyList<string> OutputPropertyKeys => ContainerSchema.PreviewPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => VectorImagePlugin.Extensions;
+    public IReadOnlyList<string> FileContentTypes => [];
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken) =>

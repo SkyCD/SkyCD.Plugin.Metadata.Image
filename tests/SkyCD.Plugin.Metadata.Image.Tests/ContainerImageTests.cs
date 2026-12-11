@@ -419,12 +419,12 @@ public sealed class ContainerImageTests
     private static void AssertPair(IMetadataGatherer metadata, IMetadataGatherer preview,
         string schema, string[] extensions)
     {
-        Assert.Equal(extensions, metadata.FileDescriptor!.Extensions);
-        Assert.Equal(extensions, preview.FileDescriptor!.Extensions);
-        Assert.Equal(schema, metadata.FileDescriptor!.SchemaId);
-        Assert.Equal(3, metadata.FileDescriptor!.SchemaVersion);
-        Assert.Equal("skycd.image.container.preview", preview.FileDescriptor!.SchemaId);
-        Assert.Equal(3, preview.FileDescriptor!.SchemaVersion);
-        Assert.Contains(KnownPropertyKeys.Thumbnail, preview.FileDescriptor!.PropertyKeys);
+        Assert.Equal(extensions, metadata.FileExtensions);
+        Assert.Equal(extensions, preview.FileExtensions);
+        Assert.Equal(schema, metadata.OutputSchemaId);
+        Assert.Equal(3, metadata.OutputSchemaVersion);
+        Assert.Equal("skycd.image.container.preview", preview.OutputSchemaId);
+        Assert.Equal(3, preview.OutputSchemaVersion);
+        Assert.Contains(KnownPropertyKeys.Thumbnail, preview.OutputPropertyKeys);
     }
 }

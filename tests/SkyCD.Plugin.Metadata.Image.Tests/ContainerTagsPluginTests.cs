@@ -196,16 +196,16 @@ public sealed class ContainerTagsPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyTiffExtensions()
     {
-        var descriptor = new ContainerTagsPlugin().Descriptor;
+        var descriptor = new ContainerTagsPlugin();
 
-        Assert.Equal([".tif", ".tiff"], descriptor.Extensions);
-        Assert.Equal(["image/tiff"], descriptor.ContentTypes);
-        Assert.DoesNotContain(".jpg", descriptor.Extensions);
-        Assert.DoesNotContain(".png", descriptor.Extensions);
-        Assert.DoesNotContain(".xmp", descriptor.Extensions);
-        Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.SchemaId);
-        Assert.Contains(MetadataPropertyNames.Tags, descriptor.PropertyKeys);
-        Assert.Contains(KnownPropertyKeys.Rating, descriptor.PropertyKeys);
+        Assert.Equal([".tif", ".tiff"], descriptor.FileExtensions);
+        Assert.Equal(["image/tiff"], descriptor.FileContentTypes);
+        Assert.DoesNotContain(".jpg", descriptor.FileExtensions);
+        Assert.DoesNotContain(".png", descriptor.FileExtensions);
+        Assert.DoesNotContain(".xmp", descriptor.FileExtensions);
+        Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.OutputSchemaId);
+        Assert.Contains(MetadataPropertyNames.Tags, descriptor.OutputPropertyKeys);
+        Assert.Contains(KnownPropertyKeys.Rating, descriptor.OutputPropertyKeys);
     }
 
     private static async Task<Dictionary<string, object>> ExtractAsync(byte[] data, string extension)

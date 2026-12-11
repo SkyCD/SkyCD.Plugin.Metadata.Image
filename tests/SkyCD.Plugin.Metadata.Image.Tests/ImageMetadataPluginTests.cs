@@ -16,17 +16,17 @@ public class ImageMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsTheDocumentedImageTypesAndAVersionedSchema()
     {
-        var descriptor = new ImageMetadataPlugin().Descriptor;
+        var descriptor = new ImageMetadataPlugin();
 
-        Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.image.metadata", descriptor.SchemaId);
-        Assert.Equal(4, descriptor.SchemaVersion);
-        Assert.Contains(MetadataPropertyNames.Tags, descriptor.PropertyKeys);
-        Assert.Contains(descriptor.Extensions, extension => extension == ".jpg");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".png");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".webp");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".gif");
+        Assert.Equal(ImageSchema.Extensions, descriptor.FileExtensions);
+        Assert.Equal(ImageSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal("skycd.image.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(4, descriptor.OutputSchemaVersion);
+        Assert.Contains(MetadataPropertyNames.Tags, descriptor.OutputPropertyKeys);
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".jpg");
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".png");
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".webp");
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".gif");
     }
 
     [Fact]
@@ -228,7 +228,6 @@ public class ImageMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = ImageSchema.Metadata;
         var result = await ExtractAsync(
             ImageFixtures.JpegWithExif(12, 9, orientation: 6, new DateTime(2021, 1, 2, 3, 4, 5)),
             ".jpg",
@@ -236,7 +235,7 @@ public class ImageMetadataPluginTests
 
         Assert.NotEmpty(result);
         foreach (var key in result.Keys)
-            Assert.Contains(key, schema.PropertyKeys);
+            Assert.Contains(key, ImageSchema.MetadataPropertyKeys);
     }
 
     [Fact]

@@ -11,11 +11,9 @@ namespace SkyCD.Plugin.Metadata.Image;
 
 public sealed class RawImagePreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Raw Image Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -23,7 +21,14 @@ public sealed class RawImagePreviewPlugin : IMetadataGatherer
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public MediaDescriptor Descriptor => ContainerSchema.Preview with { Extensions = RawImagePlugin.Extensions };
+    public string OutputSchemaId => "skycd.image.container.preview";
+    public int OutputSchemaVersion => 3;
+    public IReadOnlyList<string> OutputPropertyKeys => ContainerSchema.PreviewPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => RawImagePlugin.Extensions;
+    public IReadOnlyList<string> FileContentTypes => [];
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken) =>

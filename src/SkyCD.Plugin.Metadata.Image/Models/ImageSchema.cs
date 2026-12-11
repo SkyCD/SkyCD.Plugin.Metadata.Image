@@ -40,8 +40,13 @@ public static class ImageSchema
 
     public static readonly IReadOnlyList<string> ContainerContentTypes = ["image/tiff"];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyDictionary<string, string> MetadataUnits = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [KnownPropertyKeys.Width] = "px",
+        [KnownPropertyKeys.Height] = "px",
+        [KnownPropertyKeys.RotationDegrees] = "deg"
+    };
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         KnownPropertyKeys.Width,
         KnownPropertyKeys.Height,
         KnownPropertyKeys.Format,
@@ -54,25 +59,17 @@ public static class ImageSchema
         KnownPropertyKeys.Tags,
         KnownPropertyKeys.Comment,
         KnownPropertyKeys.Rating
-    ], new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        [KnownPropertyKeys.Width] = "px",
-        [KnownPropertyKeys.Height] = "px",
-        [KnownPropertyKeys.RotationDegrees] = "deg"
-    });
+    ];
 
     /// <summary>
     /// The preview image published through the properties dictionary.
     /// </summary>
-    public static MediaDescriptor Preview { get; } =
-        new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 
     /// <summary>Same fields as the metadata schema, published for containers whose pixels are not decoded.</summary>
-    public static MediaDescriptor ContainerTags { get; } =
-        new(ContainerTagsSchemaId, ContainerTagsSchemaVersion,
-        [
-            KnownPropertyKeys.Tags,
-            KnownPropertyKeys.Comment,
-            KnownPropertyKeys.Rating
-        ]);
+    public static readonly IReadOnlyList<string> ContainerTagsPropertyKeys = [
+        KnownPropertyKeys.Tags,
+        KnownPropertyKeys.Comment,
+        KnownPropertyKeys.Rating
+    ];
 }

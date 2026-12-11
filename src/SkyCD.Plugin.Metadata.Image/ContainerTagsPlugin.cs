@@ -17,11 +17,9 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// </summary>
 public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Container Tags";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -34,7 +32,14 @@ public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
     /// <summary>Enough for the first IFD, its out-of-line values and an embedded XMP packet.</summary>
     private const int MaxScanBytes = 1024 * 1024;
 
-    public MediaDescriptor Descriptor => ImageSchema.ContainerTags with { Extensions = ImageSchema.ContainerExtensions, ContentTypes = ImageSchema.ContainerContentTypes, Priority = ProviderPriority };
+    public string OutputSchemaId => ImageSchema.ContainerTagsSchemaId;
+    public int OutputSchemaVersion => ImageSchema.ContainerTagsSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => ImageSchema.ContainerTagsPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => ImageSchema.ContainerExtensions;
+    public IReadOnlyList<string> FileContentTypes => ImageSchema.ContainerContentTypes;
+    public int FilePriority => ProviderPriority;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

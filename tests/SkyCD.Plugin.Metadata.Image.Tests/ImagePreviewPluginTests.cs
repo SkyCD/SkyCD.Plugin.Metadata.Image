@@ -16,13 +16,13 @@ public class ImagePreviewPluginTests
     [Fact]
     public void Descriptor_ClaimsTheDocumentedImageTypesWithAPreviewSchema()
     {
-        var descriptor = new ImagePreviewPlugin().Descriptor;
+        var descriptor = new ImagePreviewPlugin();
 
-        Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.image.preview", descriptor.SchemaId);
-        Assert.Equal(3, descriptor.SchemaVersion);
-        Assert.Contains(KnownPropertyKeys.Thumbnail, descriptor.PropertyKeys);
+        Assert.Equal(ImageSchema.Extensions, descriptor.FileExtensions);
+        Assert.Equal(ImageSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal("skycd.image.preview", descriptor.OutputSchemaId);
+        Assert.Equal(3, descriptor.OutputSchemaVersion);
+        Assert.Contains(KnownPropertyKeys.Thumbnail, descriptor.OutputPropertyKeys);
     }
 
     [Fact]
