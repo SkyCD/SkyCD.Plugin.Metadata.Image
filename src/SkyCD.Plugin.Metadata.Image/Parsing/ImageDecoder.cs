@@ -29,7 +29,7 @@ internal static class ImageDecoder
         var info = codec.Info;
         if (info.Width <= 0 || info.Height <= 0)
         {
-            throw new ImageDecodeException($"the container reports an empty image of {info.Width}x{info.Height}");
+            throw new ImageEmptyDimensionsException(info.Width, info.Height);
         }
 
         var rotation = RotationDegrees(codec.EncodedOrigin);
@@ -61,8 +61,7 @@ internal static class ImageDecoder
         using var codec = CreateCodec(data);
         var decodeInfo = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var bitmap = SKBitmap.Decode(codec, decodeInfo)
-                           ?? throw new ImageDecodeException(
-                               "the container was recognized but its pixels could not be decoded");
+                           ?? throw new ImagePixelDecodeException();
 
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -71,8 +70,7 @@ internal static class ImageDecoder
         var targetInfo = new SKImageInfo(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
 
         using var surface = SKSurface.Create(targetInfo)
-                            ?? throw new ImageDecodeException(
-                                $"a {targetWidth}x{targetHeight} surface could not be allocated");
+                            ?? throw new ImageSurfaceAllocationException(targetWidth, targetHeight);
 
         // JPEG has no alpha channel, so an opaque backdrop keeps resampled edges from turning black.
         surface.Canvas.Clear(probe.HasAlpha ? SKColors.Transparent : SKColors.White);
@@ -92,7 +90,7 @@ internal static class ImageDecoder
         var encoded = encodedData?.ToArray();
         if (encoded is null)
         {
-            throw new ImageDecodeException("the thumbnail could not be encoded");
+            throw new ImageThumbnailEncodeException();
         }
 
         return new ImageThumbnail(
@@ -141,7 +139,7 @@ internal static class ImageDecoder
     {
         using var buffer = SKData.CreateCopy(data);
         return SKCodec.Create(buffer)
-               ?? throw new ImageDecodeException("the source is not a recognized image container");
+               ?? throw new ImageUnrecognizedContainerException();
     }
 
     private static SKMatrix Matrix(float scaleX, float skewX, float transX, float skewY, float scaleY, float transY)

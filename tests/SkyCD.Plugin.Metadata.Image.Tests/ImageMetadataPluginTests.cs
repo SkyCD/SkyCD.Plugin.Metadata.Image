@@ -242,7 +242,7 @@ public class ImageMetadataPluginTests
     [Fact]
     public async Task CorruptSource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<ImageDecodeException>(
+        await Assert.ThrowsAnyAsync<ImageDecodeException>(
             () => ExtractAsync(ImageFixtures.NotAnImage(), ".jpg", "image/jpeg"));
     }
 
@@ -251,13 +251,13 @@ public class ImageMetadataPluginTests
     {
         var truncated = ImageFixtures.Truncated(ImageFixtures.Jpeg(60, 40));
 
-        await Assert.ThrowsAsync<ImageDecodeException>(() => ExtractAsync(truncated, ".jpg", "image/jpeg"));
+        await Assert.ThrowsAnyAsync<ImageDecodeException>(() => ExtractAsync(truncated, ".jpg", "image/jpeg"));
     }
 
     [Fact]
     public async Task EmptySource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<ImageDecodeException>(() => ExtractAsync([], ".png", "image/png"));
+        await Assert.ThrowsAnyAsync<ImageDecodeException>(() => ExtractAsync([], ".png", "image/png"));
     }
 
     [Fact]

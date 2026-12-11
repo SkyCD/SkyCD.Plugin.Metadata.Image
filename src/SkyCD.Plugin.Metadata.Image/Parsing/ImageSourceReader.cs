@@ -36,7 +36,7 @@ internal static class ImageSourceReader
         var length = GetLength(source, properties);
         if (length <= 0)
         {
-            throw new ImageDecodeException("the source is empty");
+            throw new ImageEmptySourceException();
         }
 
         if (length > maxSourceBytes)
@@ -60,7 +60,7 @@ internal static class ImageSourceReader
                 throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
             if (read != count)
             {
-                throw new ImageDecodeException($"the source returned {read} of {count} requested bytes");
+                throw new ImageIncompleteReadException(read, count);
             }
 
             offset += read;
