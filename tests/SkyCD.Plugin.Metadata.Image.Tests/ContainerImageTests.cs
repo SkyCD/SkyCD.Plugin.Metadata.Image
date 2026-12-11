@@ -421,10 +421,10 @@ public sealed class ContainerImageTests
     {
         Assert.Equal(extensions, metadata.FileDescriptor!.Extensions);
         Assert.Equal(extensions, preview.FileDescriptor!.Extensions);
-        Assert.Equal(schema, metadata.FileDescriptor!.Schema.Id);
-        Assert.Equal(3, metadata.FileDescriptor!.Schema.Version);
-        Assert.Equal("skycd.image.container.preview", preview.FileDescriptor!.Schema.Id);
-        Assert.Equal(3, preview.FileDescriptor!.Schema.Version);
-        Assert.Contains(KnownPropertyKeys.Thumbnail, preview.FileDescriptor!.Schema.PropertyKeys);
+        Assert.Equal(schema, metadata.FileDescriptor!.SchemaId);
+        Assert.Equal(3, metadata.FileDescriptor!.SchemaVersion);
+        Assert.Equal("skycd.image.container.preview", preview.FileDescriptor!.SchemaId);
+        Assert.Equal(3, preview.FileDescriptor!.SchemaVersion);
+        Assert.Contains(KnownPropertyKeys.Thumbnail, preview.FileDescriptor!.PropertyKeys);
     }
 }

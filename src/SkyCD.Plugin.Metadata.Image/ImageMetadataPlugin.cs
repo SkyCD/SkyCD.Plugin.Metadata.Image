@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// </summary>
 public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Image Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -42,7 +42,7 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Metadata);
+        ImageSchema.Metadata with { Extensions = ImageSchema.Extensions, ContentTypes = ImageSchema.ContentTypes };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

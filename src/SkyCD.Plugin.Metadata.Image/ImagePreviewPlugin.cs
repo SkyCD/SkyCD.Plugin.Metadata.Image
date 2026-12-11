@@ -28,7 +28,7 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Image Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -41,7 +41,7 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     public MediaDescriptor Descriptor =>
-        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Preview);
+        ImageSchema.Preview with { Extensions = ImageSchema.Extensions, ContentTypes = ImageSchema.ContentTypes };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

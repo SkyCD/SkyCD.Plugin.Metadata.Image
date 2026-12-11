@@ -11,7 +11,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 
 public sealed class RawImagePreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Raw Image Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -23,7 +23,7 @@ public sealed class RawImagePreviewPlugin : IMetadataGatherer
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public MediaDescriptor Descriptor => new(RawImagePlugin.Extensions, [], ContainerSchema.Preview);
+    public MediaDescriptor Descriptor => ContainerSchema.Preview with { Extensions = RawImagePlugin.Extensions };
 
     public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken) =>

@@ -203,9 +203,9 @@ public sealed class ContainerTagsPluginTests
         Assert.DoesNotContain(".jpg", descriptor.Extensions);
         Assert.DoesNotContain(".png", descriptor.Extensions);
         Assert.DoesNotContain(".xmp", descriptor.Extensions);
-        Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.Schema.Id);
-        Assert.Contains(MetadataPropertyNames.Tags, descriptor.Schema.PropertyKeys);
-        Assert.Contains(KnownPropertyKeys.Rating, descriptor.Schema.PropertyKeys);
+        Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.SchemaId);
+        Assert.Contains(MetadataPropertyNames.Tags, descriptor.PropertyKeys);
+        Assert.Contains(KnownPropertyKeys.Rating, descriptor.PropertyKeys);
     }
 
     private static async Task<Dictionary<string, object>> ExtractAsync(byte[] data, string extension)

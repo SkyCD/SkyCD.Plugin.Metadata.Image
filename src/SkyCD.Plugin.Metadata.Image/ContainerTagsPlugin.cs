@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// </summary>
 public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Container Tags";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -34,8 +34,7 @@ public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
     /// <summary>Enough for the first IFD, its out-of-line values and an embedded XMP packet.</summary>
     private const int MaxScanBytes = 1024 * 1024;
 
-    public MediaDescriptor Descriptor => new(ImageSchema.ContainerExtensions,
-        ImageSchema.ContainerContentTypes, ImageSchema.ContainerTags, Priority: ProviderPriority);
+    public MediaDescriptor Descriptor => ImageSchema.ContainerTags with { Extensions = ImageSchema.ContainerExtensions, ContentTypes = ImageSchema.ContainerContentTypes, Priority = ProviderPriority };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

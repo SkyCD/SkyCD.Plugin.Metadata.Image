@@ -40,7 +40,7 @@ public static class ImageSchema
 
     public static readonly IReadOnlyList<string> ContainerContentTypes = ["image/tiff"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
+    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
         KnownPropertyKeys.Width,
         KnownPropertyKeys.Height,
@@ -64,11 +64,11 @@ public static class ImageSchema
     /// <summary>
     /// The preview image published through the properties dictionary.
     /// </summary>
-    public static MediaMetadataSchema Preview { get; } =
+    public static MediaDescriptor Preview { get; } =
         new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 
     /// <summary>Same fields as the metadata schema, published for containers whose pixels are not decoded.</summary>
-    public static MediaMetadataSchema ContainerTags { get; } =
+    public static MediaDescriptor ContainerTags { get; } =
         new(ContainerTagsSchemaId, ContainerTagsSchemaVersion,
         [
             KnownPropertyKeys.Tags,

@@ -7,9 +7,9 @@ namespace SkyCD.Plugin.Metadata.Image.Models;
 
 internal static class ContainerSchema
 {
-    public static MediaMetadataSchema Preview { get; } = new("skycd.image.container.preview", 3, [KnownPropertyKeys.Thumbnail]);
+    public static MediaDescriptor Preview { get; } = new("skycd.image.container.preview", 3, [KnownPropertyKeys.Thumbnail]);
 
-    public static MediaMetadataSchema Raw { get; } = new("skycd.image.raw.metadata", 3,
+    public static MediaDescriptor Raw { get; } = new("skycd.image.raw.metadata", 3,
     [
         KnownPropertyKeys.Format, KnownPropertyKeys.Width, KnownPropertyKeys.Height,
         KnownPropertyKeys.Orientation, KnownPropertyKeys.RotationDegrees, KnownPropertyKeys.CapturedAt,
@@ -25,7 +25,7 @@ internal static class ContainerSchema
         [KnownPropertyKeys.FocalLength] = "mm"
     });
 
-    public static MediaMetadataSchema Document { get; } = new("skycd.image.document.metadata", 3,
+    public static MediaDescriptor Document { get; } = new("skycd.image.document.metadata", 3,
     [
         KnownPropertyKeys.Format, KnownPropertyKeys.Width, KnownPropertyKeys.Height, KnownPropertyKeys.Title,
         KnownPropertyKeys.Author, KnownPropertyKeys.Software, KnownPropertyKeys.ColorMode, KnownPropertyKeys.BitDepth,
