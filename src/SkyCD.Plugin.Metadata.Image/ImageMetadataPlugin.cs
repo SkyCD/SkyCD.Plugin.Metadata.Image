@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
@@ -28,14 +29,12 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
 
     private readonly ImagePluginOptions options;
 
-    public ImageMetadataPlugin()
-        : this(ImagePluginOptions.Default)
+    public ImageMetadataPlugin(ITranslationRegistry registry, ImagePluginOptions? options = null)
     {
-    }
-
-    public ImageMetadataPlugin(ImagePluginOptions options)
-    {
-        this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.options = options ?? ImagePluginOptions.Default;
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(ImageMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.Image.Translations."));
     }
 
     public IReadOnlyList<string> SupportedExtensions => ImageSchema.Extensions;

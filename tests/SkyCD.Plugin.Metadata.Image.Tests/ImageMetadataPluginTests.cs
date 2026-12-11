@@ -16,7 +16,7 @@ public class ImageMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsTheDocumentedImageTypes()
     {
-        var descriptor = new ImageMetadataPlugin();
+        var descriptor = new ImageMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal(ImageSchema.Extensions, descriptor.SupportedExtensions);
         Assert.Equal(ImageSchema.ContentTypes, descriptor.SupportedContentTypes);
@@ -249,7 +249,7 @@ public class ImageMetadataPluginTests
     {
         var image = ImageFixtures.Jpeg(200, 200);
         using var source = new MeteredImageStream(image);
-        var plugin = new ImageMetadataPlugin(new ImagePluginOptions(maxSourceBytes: image.Length - 1));
+        var plugin = new ImageMetadataPlugin(new RecordingTranslationRegistry(), new ImagePluginOptions(maxSourceBytes: image.Length - 1));
 
         await Assert.ThrowsAsync<ImageSourceTooLargeException>(() => GatheringTestInput.GatherAsync(plugin, ".jpg", source, "image/jpeg", token: CancellationToken.None));
 
@@ -275,7 +275,7 @@ public class ImageMetadataPluginTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatheringTestInput.GatherAsync(new ImageMetadataPlugin(), ".jpg", source, "image/jpeg", token: cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatheringTestInput.GatherAsync(new ImageMetadataPlugin(new RecordingTranslationRegistry()), ".jpg", source, "image/jpeg", token: cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -286,7 +286,7 @@ public class ImageMetadataPluginTests
         var image = ImageFixtures.JpegWithExif(1600, 1200, orientation: 1, new DateTime(2019, 3, 2, 1, 0, 0));
         using var source = new MeteredImageStream(image);
 
-        var result = await GatheringTestInput.GatherAsync(new ImageMetadataPlugin(), ".jpg", source, "image/jpeg", token: CancellationToken.None);
+        var result = await GatheringTestInput.GatherAsync(new ImageMetadataPlugin(new RecordingTranslationRegistry()), ".jpg", source, "image/jpeg", token: CancellationToken.None);
 
         Assert.Equal(1600L, Integer(result, KnownPropertyKeys.Width));
         Assert.Equal(image.Length, source.ChargedBytes);
@@ -303,7 +303,7 @@ public class ImageMetadataPluginTests
         using var source = new MeteredImageStream(image, budget: 64);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => GatheringTestInput.GatherAsync(new ImageMetadataPlugin(), ".jpg", source, "image/jpeg"));
+            () => GatheringTestInput.GatherAsync(new ImageMetadataPlugin(new RecordingTranslationRegistry()), ".jpg", source, "image/jpeg"));
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => GatheringTestInput.GatherAsync(new ImagePreviewPlugin(), ".jpg", source, "image/jpeg"));
     }
@@ -324,7 +324,7 @@ public class ImageMetadataPluginTests
     private static async Task<Dictionary<string, object>> ExtractAsync(byte[] image, string extension, string contentType)
     {
         using var source = new MeteredImageStream(image);
-        return await GatheringTestInput.GatherAsync(XmpTestServices.WithReader(new ImageMetadataPlugin()),
+        return await GatheringTestInput.GatherAsync(XmpTestServices.WithReader(new ImageMetadataPlugin(new RecordingTranslationRegistry())),
             extension, source, contentType);
     }
 

@@ -1,0 +1,14 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        image:
+          exceptions:
+            image_empty_dimensions_exception: "The image has no usable dimensions."
+            image_empty_source_exception: "The image source is empty."
+            image_incomplete_read_exception: "The image ended before all expected data could be read."
+            image_pixel_decode_exception: "The image pixels could not be decoded."
+            image_source_too_large_exception: "The image exceeds the supported size limit."
+            image_surface_allocation_exception: "The image preview could not be created at the requested dimensions."
+            image_thumbnail_encode_exception: "The image thumbnail could not be encoded."
+            image_unrecognized_container_exception: "The image file format could not be recognized."
