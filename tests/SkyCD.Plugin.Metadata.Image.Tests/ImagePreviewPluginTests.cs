@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Linq;
 using System.Threading;
@@ -20,8 +21,8 @@ public class ImagePreviewPluginTests
         Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
         Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.image.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Preview);
+        Assert.Equal(3, descriptor.Schema.Version);
+        Assert.Contains(descriptor.Schema.Fields, field => field.Key == KnownPropertyKeys.Thumbnail);
     }
 
     [Fact]
@@ -216,7 +217,7 @@ public class ImagePreviewPluginTests
         using var source = new MeteredImageStream(image);
 
         var properties = await GatheringTestInput.GatherAsync(plugin, extension, source, contentType);
-        return Assert.IsType<MediaPreviewArtifact>(properties[MetadataPropertyNames.Preview]);
+        return Assert.IsType<MediaPreviewArtifact>(properties[KnownPropertyKeys.Thumbnail]);
     }
 
     private static SKColor Pixel(ReadOnlyMemory<byte> image, int x, int y)

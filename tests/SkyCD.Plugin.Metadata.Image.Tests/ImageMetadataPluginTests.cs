@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,7 +21,7 @@ public class ImageMetadataPluginTests
         Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
         Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.image.metadata", descriptor.Schema.Id);
-        Assert.Equal(3, descriptor.Schema.Version);
+        Assert.Equal(4, descriptor.Schema.Version);
         Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Tags);
         Assert.Contains(descriptor.Extensions, extension => extension == ".jpg");
         Assert.Contains(descriptor.Extensions, extension => extension == ".png");
@@ -33,12 +34,12 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.TransparentPng(30, 12), ".png", "image/png");
 
-        Assert.Equal(30L, Integer(result, ImageSchema.Width));
-        Assert.Equal(12L, Integer(result, ImageSchema.Height));
-        Assert.Equal("png", Text(result, ImageSchema.Format));
-        Assert.True(Boolean(result, ImageSchema.HasAlpha));
-        Assert.False(Boolean(result, ImageSchema.IsAnimated));
-        Assert.Equal(1L, Integer(result, ImageSchema.FrameCount));
+        Assert.Equal(30L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(12L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("png", Text(result, KnownPropertyKeys.Format));
+        Assert.True(Boolean(result, KnownPropertyKeys.HasAlpha));
+        Assert.False(Boolean(result, KnownPropertyKeys.IsAnimated));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
     }
 
     [Fact]
@@ -46,12 +47,12 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.Jpeg(24, 16), ".jpg", "image/jpeg");
 
-        Assert.Equal(24L, Integer(result, ImageSchema.Width));
-        Assert.Equal(16L, Integer(result, ImageSchema.Height));
-        Assert.Equal("jpeg", Text(result, ImageSchema.Format));
-        Assert.False(Boolean(result, ImageSchema.HasAlpha));
-        Assert.Equal(1L, Integer(result, ImageSchema.Orientation));
-        Assert.Equal(0L, Integer(result, ImageSchema.RotationDegrees));
+        Assert.Equal(24L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(16L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("jpeg", Text(result, KnownPropertyKeys.Format));
+        Assert.False(Boolean(result, KnownPropertyKeys.HasAlpha));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.Orientation));
+        Assert.Equal(0L, Integer(result, KnownPropertyKeys.RotationDegrees));
     }
 
     [Fact]
@@ -59,8 +60,8 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.Webp(16, 16), ".webp", "image/webp");
 
-        Assert.Equal("webp", Text(result, ImageSchema.Format));
-        Assert.Equal(16L, Integer(result, ImageSchema.Width));
+        Assert.Equal("webp", Text(result, KnownPropertyKeys.Format));
+        Assert.Equal(16L, Integer(result, KnownPropertyKeys.Width));
     }
 
     [Fact]
@@ -68,11 +69,11 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.JpegWithExif(40, 20, orientation: 6), ".jpg", "image/jpeg");
 
-        Assert.Equal(6L, Integer(result, ImageSchema.Orientation));
-        Assert.Equal(90L, Integer(result, ImageSchema.RotationDegrees));
-        Assert.Equal(20L, Integer(result, ImageSchema.Width));
-        Assert.Equal(40L, Integer(result, ImageSchema.Height));
-        Assert.Equal(40L, Integer(result, ImageSchema.Height));
+        Assert.Equal(6L, Integer(result, KnownPropertyKeys.Orientation));
+        Assert.Equal(90L, Integer(result, KnownPropertyKeys.RotationDegrees));
+        Assert.Equal(20L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(40L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal(40L, Integer(result, KnownPropertyKeys.Height));
     }
 
     [Theory]
@@ -84,8 +85,8 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.JpegWithExif(20, 20, orientation), ".jpg", "image/jpeg");
 
-        Assert.Equal(orientation, Integer(result, ImageSchema.Orientation));
-        Assert.Equal(expectedDegrees, Integer(result, ImageSchema.RotationDegrees));
+        Assert.Equal(orientation, Integer(result, KnownPropertyKeys.Orientation));
+        Assert.Equal(expectedDegrees, Integer(result, KnownPropertyKeys.RotationDegrees));
     }
 
     [Fact]
@@ -94,7 +95,7 @@ public class ImageMetadataPluginTests
         var capturedAt = new DateTime(2023, 7, 4, 12, 34, 56, DateTimeKind.Unspecified);
         var result = await ExtractAsync(ImageFixtures.JpegWithExif(16, 16, orientation: 1, capturedAt), ".jpg", "image/jpeg");
 
-        var value = Assert.IsType<DateTimeOffset>(result[ImageSchema.CapturedAt]);
+        var value = Assert.IsType<DateTimeOffset>(result[KnownPropertyKeys.CapturedAt]);
         Assert.Equal(new DateTimeOffset(2023, 7, 4, 12, 34, 56, TimeSpan.Zero), value);
     }
 
@@ -103,7 +104,7 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.Jpeg(16, 16), ".jpg", "image/jpeg");
 
-        Assert.DoesNotContain(ImageSchema.CapturedAt, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.CapturedAt, result.Keys);
     }
 
     [Fact]
@@ -118,10 +119,10 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".jpg", "image/jpeg");
 
-        Assert.Equal("sunset; beach", Text(result, ImageSchema.Tags));
-        Assert.Equal("Golden hour over the bay", Text(result, ImageSchema.Comment));
-        Assert.Equal(4L, Integer(result, ImageSchema.Rating));
-        Assert.Equal(24L, Integer(result, ImageSchema.Width));
+        Assert.Equal("sunset; beach", Text(result, KnownPropertyKeys.Tags));
+        Assert.Equal("Golden hour over the bay", Text(result, KnownPropertyKeys.Comment));
+        Assert.Equal(4L, Integer(result, KnownPropertyKeys.Rating));
+        Assert.Equal(24L, Integer(result, KnownPropertyKeys.Width));
     }
 
     [Fact]
@@ -132,8 +133,8 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".jpg", "image/jpeg");
 
-        Assert.Equal("alpha; beta", Text(result, ImageSchema.Tags));
-        Assert.Equal("Caption written by the IPTC editor", Text(result, ImageSchema.Comment));
+        Assert.Equal("alpha; beta", Text(result, KnownPropertyKeys.Tags));
+        Assert.Equal("Caption written by the IPTC editor", Text(result, KnownPropertyKeys.Comment));
     }
 
     [Fact]
@@ -143,8 +144,8 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".jpg", "image/jpeg");
 
-        Assert.Equal("Legacy comment", Text(result, ImageSchema.Comment));
-        Assert.DoesNotContain(ImageSchema.Tags, result.Keys);
+        Assert.Equal("Legacy comment", Text(result, KnownPropertyKeys.Comment));
+        Assert.DoesNotContain(KnownPropertyKeys.Tags, result.Keys);
     }
 
     [Fact]
@@ -152,9 +153,9 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.Jpeg(8, 8), ".jpg", "image/jpeg");
 
-        Assert.DoesNotContain(ImageSchema.Tags, result.Keys);
-        Assert.DoesNotContain(ImageSchema.Comment, result.Keys);
-        Assert.DoesNotContain(ImageSchema.Rating, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Tags, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Comment, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Rating, result.Keys);
     }
 
     [Fact]
@@ -165,9 +166,9 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".png", "image/png");
 
-        Assert.Equal("cats; dogs", Text(result, ImageSchema.Tags));
-        Assert.Equal("Two pets on a sofa", Text(result, ImageSchema.Comment));
-        Assert.Equal(8L, Integer(result, ImageSchema.Width));
+        Assert.Equal("cats; dogs", Text(result, KnownPropertyKeys.Tags));
+        Assert.Equal("Two pets on a sofa", Text(result, KnownPropertyKeys.Comment));
+        Assert.Equal(8L, Integer(result, KnownPropertyKeys.Width));
     }
 
     [Fact]
@@ -178,8 +179,8 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".png", "image/png");
 
-        Assert.Equal("mountain", Text(result, ImageSchema.Tags));
-        Assert.Equal(5L, Integer(result, ImageSchema.Rating));
+        Assert.Equal("mountain", Text(result, KnownPropertyKeys.Tags));
+        Assert.Equal(5L, Integer(result, KnownPropertyKeys.Rating));
     }
 
     [Fact]
@@ -190,9 +191,9 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".webp", "image/webp");
 
-        Assert.Equal("archive", Text(result, ImageSchema.Tags));
-        Assert.Equal("Stored losslessly", Text(result, ImageSchema.Comment));
-        Assert.Equal("webp", Text(result, ImageSchema.Format));
+        Assert.Equal("archive", Text(result, KnownPropertyKeys.Tags));
+        Assert.Equal("Stored losslessly", Text(result, KnownPropertyKeys.Comment));
+        Assert.Equal("webp", Text(result, KnownPropertyKeys.Format));
     }
 
     [Fact]
@@ -200,9 +201,9 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.AnimatedGif(4, 4, frameCount: 2), ".gif", "image/gif");
 
-        Assert.DoesNotContain(ImageSchema.Tags, result.Keys);
-        Assert.DoesNotContain(ImageSchema.Comment, result.Keys);
-        Assert.DoesNotContain(ImageSchema.Rating, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Tags, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Comment, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Rating, result.Keys);
     }
 
     [Fact]
@@ -210,9 +211,9 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.AnimatedGif(4, 4, frameCount: 3), ".gif", "image/gif");
 
-        Assert.Equal("gif", Text(result, ImageSchema.Format));
-        Assert.Equal(3L, Integer(result, ImageSchema.FrameCount));
-        Assert.True(Boolean(result, ImageSchema.IsAnimated));
+        Assert.Equal("gif", Text(result, KnownPropertyKeys.Format));
+        Assert.Equal(3L, Integer(result, KnownPropertyKeys.FrameCount));
+        Assert.True(Boolean(result, KnownPropertyKeys.IsAnimated));
     }
 
     [Fact]
@@ -220,8 +221,8 @@ public class ImageMetadataPluginTests
     {
         var result = await ExtractAsync(ImageFixtures.OpaquePng(8, 8), ".png", "image/png");
 
-        Assert.Equal(1L, Integer(result, ImageSchema.FrameCount));
-        Assert.False(Boolean(result, ImageSchema.IsAnimated));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
+        Assert.False(Boolean(result, KnownPropertyKeys.IsAnimated));
     }
 
     [Fact]
@@ -303,7 +304,7 @@ public class ImageMetadataPluginTests
 
         var result = await GatheringTestInput.GatherAsync(new ImageMetadataPlugin(), ".jpg", source, "image/jpeg", token: CancellationToken.None);
 
-        Assert.Equal(1600L, Integer(result, ImageSchema.Width));
+        Assert.Equal(1600L, Integer(result, KnownPropertyKeys.Width));
         Assert.Equal(image.Length, source.ChargedBytes);
         Assert.True(source.ReadCount < 64, $"A {image.Length} byte source took {source.ReadCount} host reads.");
     }
@@ -331,9 +332,9 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".jpg", "image/jpeg");
 
-        Assert.Equal(24L, Integer(result, ImageSchema.Width));
-        Assert.Equal(16L, Integer(result, ImageSchema.Height));
-        Assert.DoesNotContain(ImageSchema.CapturedAt, result.Keys);
+        Assert.Equal(24L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(16L, Integer(result, KnownPropertyKeys.Height));
+        Assert.DoesNotContain(KnownPropertyKeys.CapturedAt, result.Keys);
     }
 
     private static async Task<Dictionary<string, object>> ExtractAsync(byte[] image, string extension, string contentType)

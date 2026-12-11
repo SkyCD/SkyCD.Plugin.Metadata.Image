@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Buffers.Binary;
 using System.Globalization;
@@ -58,8 +59,8 @@ internal static class PaintDocumentReader
         if (input.Extension == "ora")
         {
             var stack = image.Elements().FirstOrDefault(node => node.Name.LocalName == "stack");
-            values.Text("Title", Attribute(stack, "name") ?? Attribute(image, "name"));
-            values.Integer("LayerCount", image.Descendants().Count(node => node.Name.LocalName == "layer"));
+            values.Text(KnownPropertyKeys.Title, Attribute(stack, "name") ?? Attribute(image, "name"));
+            values.Integer(KnownPropertyKeys.LayerCount, image.Descendants().Count(node => node.Name.LocalName == "layer"));
         }
         else
         {
@@ -69,8 +70,8 @@ internal static class PaintDocumentReader
                 using var infoReader = XmlReader.Create(new MemoryStream(info, writable: false),
                     new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = CandidateBytes });
                 var fields = XDocument.Load(infoReader).Descendants();
-                values.Text("Title", fields.FirstOrDefault(node => node.Name.LocalName == "title")?.Value);
-                values.Text("Comment", fields.FirstOrDefault(node => node.Name.LocalName is "description" or "abstract")?.Value);
+                values.Text(KnownPropertyKeys.Title, fields.FirstOrDefault(node => node.Name.LocalName == "title")?.Value);
+                values.Text(KnownPropertyKeys.Comment, fields.FirstOrDefault(node => node.Name.LocalName is "description" or "abstract")?.Value);
             }
         }
         return values;
@@ -128,10 +129,10 @@ internal static class PaintDocumentReader
         var span = data.AsSpan();
         var values = new ContainerValues("xcf");
         values.Size(U32(span[14..]), U32(span[18..]));
-        values.Text("ColorMode", U32(span[22..]) switch { 0 => "RGB", 1 => "Grayscale", 2 => "Indexed", _ => null });
+        values.Text(KnownPropertyKeys.ColorMode, U32(span[22..]) switch { 0 => "RGB", 1 => "Grayscale", 2 => "Indexed", _ => null });
         var version = Encoding.ASCII.GetString(span.Slice(9, 4));
         var number = version[0] == 'v' ? ParseInteger(version[1..]) : 0;
-        values.Text("Software", $"XCF version {number}");
+        values.Text(KnownPropertyKeys.Software, $"XCF version {number}");
         var offset = number >= 4 ? 30 : 26;
         while (span.Length - offset >= 8)
         {
@@ -152,7 +153,7 @@ internal static class PaintDocumentReader
                     var pointer = span.Slice(offset, pointerSize);
                     if (pointer.IndexOfAnyExcept((byte)0) < 0)
                     {
-                        values.Integer("LayerCount", layerCount);
+                        values.Integer(KnownPropertyKeys.LayerCount, layerCount);
                         break;
                     }
                     layerCount++;
@@ -189,7 +190,7 @@ internal static class PaintDocumentReader
             }
             if (name.SequenceEqual("gimp-comment\0"u8))
             {
-                values.Text("Comment", Encoding.UTF8.GetString(data[..(int)length]).TrimEnd('\0'));
+                values.Text(KnownPropertyKeys.Comment, Encoding.UTF8.GetString(data[..(int)length]).TrimEnd('\0'));
                 return;
             }
             data = data[(int)length..];

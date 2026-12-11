@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,7 +9,6 @@ using MetadataExtractor.Formats.Iptc;
 using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.Xmp;
-using SkyCD.Plugin.MediaMetadata.Parsing;
 using SkyCD.SDK.Capabilities.Media;
 using XmpCore;
 using XmpCore.Options;
@@ -18,9 +18,20 @@ using MetadataPair = MetadataExtractor.KeyValuePair;
 namespace SkyCD.Plugin.Metadata.Image.Parsing;
 
 /// <summary>The catalog tags and capture date one container carries.</summary>
-internal readonly record struct EmbeddedMetadata(MetadataScan Tags, DateTimeOffset? CapturedAt)
+internal readonly record struct EmbeddedMetadata(IReadOnlyDictionary<string, object?> Tags, DateTimeOffset? CapturedAt)
 {
-    public static EmbeddedMetadata Empty { get; } = new(new MetadataScan(), null);
+    public static EmbeddedMetadata Empty { get; } = new(new PropertiesCollection(collecting: true), null);
+
+    public void WriteProperties(IDictionary<string, object> properties)
+    {
+        foreach (var (key, value) in Tags)
+        {
+            if (value is not null)
+            {
+                properties[key] = value;
+            }
+        }
+    }
 }
 
 /// <summary>
@@ -30,8 +41,7 @@ internal readonly record struct EmbeddedMetadata(MetadataScan Tags, DateTimeOffs
 /// <remarks>
 /// Geometry is never taken from here; Skia already reported it. Readers are applied from the most explicit
 /// carrier to the least — XMP, then IPTC-IIM, then the EXIF directory, then PNG text chunks, then a JPEG
-/// comment — so a caption or rating written by a photo editor wins over text left behind by an exporter,
-/// and keywords from every carrier are merged. The container is recognized by magic bytes, because a
+/// comment — so ratings retain source priority. Comments prefer longer text and keywords from every carrier are merged. The container is recognized by magic bytes, because a
 /// re-encoded image may keep its old extension. A damaged container yields no values instead of an
 /// exception, and the library only ever reads the bounded buffer the plugin already holds.
 /// </remarks>
@@ -57,7 +67,7 @@ internal static class EmbeddedMetadataReader
             return EmbeddedMetadata.Empty;
         }
 
-        var tags = new MetadataScan();
+        var tags = new PropertiesCollection(collecting: true);
         if (xmpReader is not null)
         {
             ApplyXmp(directories, tags, xmpReader);
@@ -70,7 +80,7 @@ internal static class EmbeddedMetadataReader
         return new EmbeddedMetadata(tags, ReadCapturedAt(directories));
     }
 
-    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan, IXmpPacketReader xmpReader)
+    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan, IXmpPacketReader xmpReader)
     {
         foreach (var directory in directories)
         {
@@ -97,19 +107,19 @@ internal static class EmbeddedMetadataReader
 
             foreach (var keyword in metadata.Keywords)
             {
-                scan.AddKeyword(keyword);
+                scan[KnownPropertyKeys.Tags] = keyword;
             }
 
             if (metadata.Comment is not null)
             {
-                scan.SetComment(metadata.Comment);
+                scan[KnownPropertyKeys.Comment] = metadata.Comment;
             }
 
-            scan.SetRating(metadata.Rating);
+            scan[KnownPropertyKeys.Rating] = ToStars(metadata.Rating);
         }
     }
 
-    private static void ApplyIptc(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan)
+    private static void ApplyIptc(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
     {
         foreach (var directory in directories)
         {
@@ -120,28 +130,28 @@ internal static class EmbeddedMetadataReader
 
             foreach (var keyword in iptc.GetStringArray(IptcDirectory.TagKeywords) ?? [])
             {
-                scan.AddKeyword(keyword);
+                scan[KnownPropertyKeys.Tags] = keyword;
             }
 
-            scan.SetComment(iptc.GetString(IptcDirectory.TagCaption));
+            scan[KnownPropertyKeys.Comment] = iptc.GetString(IptcDirectory.TagCaption);
         }
     }
 
-    private static void ApplyExif(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan)
+    private static void ApplyExif(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
     {
         foreach (var directory in directories)
         {
             switch (directory)
             {
                 case ExifIfd0Directory ifd0:
-                    scan.AddKeywords(ifd0.GetDescription(ExifDirectoryBase.TagWinKeywords));
-                    scan.SetComment(ifd0.GetDescription(ExifDirectoryBase.TagWinComment));
-                    scan.SetComment(ifd0.GetString(ExifDirectoryBase.TagImageDescription));
-                    scan.SetComment(ifd0.GetDescription(ExifDirectoryBase.TagUserComment));
-                    scan.SetRating(ReadRating(ifd0));
+                    scan[KnownPropertyKeys.Tags] = ifd0.GetDescription(ExifDirectoryBase.TagWinKeywords);
+                    scan[KnownPropertyKeys.Comment] = ifd0.GetDescription(ExifDirectoryBase.TagWinComment);
+                    scan[KnownPropertyKeys.Comment] = ifd0.GetString(ExifDirectoryBase.TagImageDescription);
+                    scan[KnownPropertyKeys.Comment] = ifd0.GetDescription(ExifDirectoryBase.TagUserComment);
+                    scan[KnownPropertyKeys.Rating] = ToStars(ReadRating(ifd0));
                     break;
                 case ExifSubIfdDirectory subIfd:
-                    scan.SetComment(subIfd.GetDescription(ExifDirectoryBase.TagUserComment));
+                    scan[KnownPropertyKeys.Comment] = subIfd.GetDescription(ExifDirectoryBase.TagUserComment);
                     break;
             }
         }
@@ -151,7 +161,7 @@ internal static class EmbeddedMetadataReader
     /// PNG stores keywords and captions as uncompressed or compressed text chunks. The library inflates a
     /// compressed chunk before this mapping sees it, so both reach the catalog with the same meaning.
     /// </summary>
-    private static void ApplyPngText(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan)
+    private static void ApplyPngText(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
     {
         foreach (var directory in directories)
         {
@@ -168,29 +178,40 @@ internal static class EmbeddedMetadataReader
         }
     }
 
-    private static void ApplyPngTextValue(string keyword, string text, MetadataScan scan)
+    private static void ApplyPngTextValue(string keyword, string text, PropertiesCollection scan)
     {
         if (keyword.Equals("Keywords", StringComparison.OrdinalIgnoreCase))
         {
-            scan.AddKeywords(text);
+            scan[KnownPropertyKeys.Tags] = text;
         }
         else if (keyword.Equals("Comment", StringComparison.OrdinalIgnoreCase) ||
                  keyword.Equals("Description", StringComparison.OrdinalIgnoreCase))
         {
-            scan.SetComment(text);
+            scan[KnownPropertyKeys.Comment] = text;
         }
     }
 
-    private static void ApplyJpegComments(IReadOnlyList<MetadataDirectory> directories, MetadataScan scan)
+    private static void ApplyJpegComments(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
     {
         foreach (var directory in directories)
         {
             if (directory is JpegCommentDirectory comment)
             {
-                scan.SetComment(comment.GetString(JpegCommentDirectory.TagComment));
+                scan[KnownPropertyKeys.Comment] = comment.GetString(JpegCommentDirectory.TagComment);
             }
         }
     }
+
+    internal static long? ToStars(int? value) => value switch
+    {
+        null or <= 0 => null,
+        <= 5 => value.Value,
+        <= 12 => 1,
+        <= 37 => 2,
+        <= 62 => 3,
+        <= 87 => 4,
+        _ => 5
+    };
 
     private static int? ReadRating(ExifIfd0Directory ifd0) =>
         ifd0.TryGetInt32(ExifDirectoryBase.TagRating, out var rating) ? rating

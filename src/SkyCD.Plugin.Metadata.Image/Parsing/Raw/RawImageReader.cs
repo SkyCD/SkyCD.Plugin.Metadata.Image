@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.IO;
 using System.Linq;
@@ -30,16 +31,16 @@ internal static class RawImageReader
         var height = GetInteger(exif, TagExifImageHeight) ?? GetInteger(ifd, TagImageHeight);
         values.Size(width ?? 0, height ?? 0);
         var orientation = GetOrientation(ifd);
-        values.Integer("Orientation", orientation);
-        values.Integer("RotationDegrees", ImageDecoder.RotationDegrees((SKEncodedOrigin)orientation));
-        values.Text("CameraMake", ifd?.GetString(TagMake));
-        values.Text("CameraModel", ifd?.GetString(TagModel));
-        values.Text("LensModel", exif?.GetString(TagLensModel));
-        values.Integer("Iso", GetInteger(exif, TagIsoEquivalent));
-        values.Text("Aperture", exif?.GetDescription(TagFNumber));
-        values.Text("ExposureTime", exif?.GetDescription(TagExposureTime));
-        values.Integer("FocalLength", GetInteger(exif, TagFocalLength));
-        values.Text("Software", ifd?.GetString(TagSoftware));
+        values.Integer(KnownPropertyKeys.Orientation, orientation);
+        values.Integer(KnownPropertyKeys.RotationDegrees, ImageDecoder.RotationDegrees((SKEncodedOrigin)orientation));
+        values.Text(KnownPropertyKeys.CameraMake, ifd?.GetString(TagMake));
+        values.Text(KnownPropertyKeys.CameraModel, ifd?.GetString(TagModel));
+        values.Text(KnownPropertyKeys.LensModel, exif?.GetString(TagLensModel));
+        values.Integer(KnownPropertyKeys.Iso, GetInteger(exif, TagIsoEquivalent));
+        values.Text(KnownPropertyKeys.Aperture, exif?.GetDescription(TagFNumber));
+        values.Text(KnownPropertyKeys.ExposureTime, exif?.GetDescription(TagExposureTime));
+        values.Integer(KnownPropertyKeys.FocalLength, GetInteger(exif, TagFocalLength));
+        values.Text(KnownPropertyKeys.Software, ifd?.GetString(TagSoftware));
         values.AddEmbedded(EmbeddedMetadataReader.Read(data, xmpReader));
         return values;
     }

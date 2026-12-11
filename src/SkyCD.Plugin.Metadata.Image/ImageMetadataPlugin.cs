@@ -1,9 +1,9 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.Plugin.MediaMetadata.Models;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -59,21 +59,21 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
         var embedded = EmbeddedMetadataReader.Read(data, XmpReader);
         input.Progress?.Report(new MediaProgress(1));
 
-        properties[ImageSchema.Width] = (long)probe.Width;
-        properties[ImageSchema.Height] = (long)probe.Height;
-        properties[ImageSchema.Format] = probe.Format;
-        properties[ImageSchema.HasAlpha] = probe.HasAlpha;
-        properties[ImageSchema.Orientation] = (long)probe.Orientation;
-        properties[ImageSchema.RotationDegrees] = (long)probe.RotationDegrees;
-        properties[ImageSchema.FrameCount] = (long)probe.FrameCount;
-        properties[ImageSchema.IsAnimated] = probe.IsAnimated;
+        properties[KnownPropertyKeys.Width] = (long)probe.Width;
+        properties[KnownPropertyKeys.Height] = (long)probe.Height;
+        properties[KnownPropertyKeys.Format] = probe.Format;
+        properties[KnownPropertyKeys.HasAlpha] = probe.HasAlpha;
+        properties[KnownPropertyKeys.Orientation] = (long)probe.Orientation;
+        properties[KnownPropertyKeys.RotationDegrees] = (long)probe.RotationDegrees;
+        properties[KnownPropertyKeys.FrameCount] = (long)probe.FrameCount;
+        properties[KnownPropertyKeys.IsAnimated] = probe.IsAnimated;
 
         if (embedded.CapturedAt is { } timestamp)
         {
-            properties[ImageSchema.CapturedAt] = timestamp;
+            properties[KnownPropertyKeys.CapturedAt] = timestamp;
         }
 
-        MetadataValues.Write(embedded.Tags, properties, ImageSchema.Tags, ImageSchema.Comment, ImageSchema.Rating);
+        embedded.WriteProperties(properties);
 
         return MetadataGatheringResult.Success(SourceId);
     }

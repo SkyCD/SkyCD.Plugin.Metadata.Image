@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Buffers.Binary;
 using System.IO;
@@ -29,10 +30,10 @@ internal static class PhotoshopDocumentReader
 
         var values = new ContainerValues(input.Extension);
         values.Size(U32(data.AsSpan(18)), U32(data.AsSpan(14)));
-        values.Integer("BitDepth", U16(data.AsSpan(22)));
+        values.Integer(KnownPropertyKeys.BitDepth, U16(data.AsSpan(22)));
         var mode = U16(data.AsSpan(24));
-        values.Text("ColorMode", mode < ColorModes.Length ? ColorModes[mode] : null);
-        values.Integer("LayerCount", ReadLayerCount(data, input.Extension == "psb"));
+        values.Text(KnownPropertyKeys.ColorMode, mode < ColorModes.Length ? ColorModes[mode] : null);
+        values.Integer(KnownPropertyKeys.LayerCount, ReadLayerCount(data, input.Extension == "psb"));
         ReadDocumentProperties(data, values);
         values.AddEmbedded(EmbeddedMetadataReader.Read(data, xmpReader));
         return values;
@@ -187,9 +188,9 @@ internal static class PhotoshopDocumentReader
             var directories = ImageMetadataReader.ReadMetadata(stream);
             var iptc = directories.OfType<IptcDirectory>().FirstOrDefault();
             var exif = directories.OfType<ExifIfd0Directory>().FirstOrDefault();
-            values.Text("Title", iptc?.GetString(IptcDirectory.TagObjectName) ?? exif?.GetString(ExifDirectoryBase.TagWinTitle));
-            values.Text("Author", iptc?.GetString(IptcDirectory.TagByLine) ?? exif?.GetString(ExifDirectoryBase.TagArtist));
-            values.Text("Software", exif?.GetString(ExifDirectoryBase.TagSoftware));
+            values.Text(KnownPropertyKeys.Title, iptc?.GetString(IptcDirectory.TagObjectName) ?? exif?.GetString(ExifDirectoryBase.TagWinTitle));
+            values.Text(KnownPropertyKeys.Author, iptc?.GetString(IptcDirectory.TagByLine) ?? exif?.GetString(ExifDirectoryBase.TagArtist));
+            values.Text(KnownPropertyKeys.Software, exif?.GetString(ExifDirectoryBase.TagSoftware));
         }
         catch (Exception exception) when (exception is ImageProcessingException or IOException or ArgumentException)
         {

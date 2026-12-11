@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Buffers.Binary;
@@ -45,14 +46,14 @@ public sealed class ContainerImageTests
         jpeg.CopyTo(bytes, 74);
 
         var metadata = await Extract(new PhotoshopDocumentPlugin(), ".psd", bytes);
-        Assert.Equal(640L, Assert.IsType<long>(metadata["Width"]));
-        Assert.Equal(8L, Assert.IsType<long>(metadata["BitDepth"]));
-        Assert.Equal("RGB", Assert.IsType<string>(metadata["ColorMode"]));
+        Assert.Equal(640L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
+        Assert.Equal(8L, Assert.IsType<long>(metadata[KnownPropertyKeys.BitDepth]));
+        Assert.Equal("RGB", Assert.IsType<string>(metadata[KnownPropertyKeys.ColorMode]));
         AssertPreview(Assert.Single(await Preview(new PhotoshopDocumentPreviewPlugin(), ".psd", bytes)),
             "image/jpeg", 50, 20);
 
         var psb = await Extract(new PhotoshopDocumentPlugin(), ".psb", PhotoshopHeader(2, 26));
-        Assert.Equal("psb", Assert.IsType<string>(psb["Format"]));
+        Assert.Equal("psb", Assert.IsType<string>(psb[KnownPropertyKeys.Format]));
     }
 
     [Fact]
@@ -95,9 +96,9 @@ public sealed class ContainerImageTests
         }
 
         var metadata = await Extract(new VectorImagePlugin(), extension, svg);
-        Assert.Equal(800L, Assert.IsType<long>(metadata["Width"]));
-        Assert.Equal("Example", Assert.IsType<string>(metadata["Title"]));
-        Assert.Equal("Half filled", Assert.IsType<string>(metadata["Comment"]));
+        Assert.Equal(800L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
+        Assert.Equal("Example", Assert.IsType<string>(metadata[KnownPropertyKeys.Title]));
+        Assert.Equal("Half filled", Assert.IsType<string>(metadata[KnownPropertyKeys.Comment]));
         AssertPreview(Assert.Single(await Preview(new VectorImagePreviewPlugin(), extension, svg)),
             "image/png", 512, 256);
     }
@@ -113,9 +114,9 @@ public sealed class ContainerImageTests
         var bytes = pdf.Build();
 
         var metadata = await Extract(new VectorImagePlugin(), ".ai", bytes);
-        Assert.Equal("Vector drawing", Assert.IsType<string>(metadata["Title"]));
-        Assert.Equal("Example artist", Assert.IsType<string>(metadata["Author"]));
-        Assert.Equal(80L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal("Vector drawing", Assert.IsType<string>(metadata[KnownPropertyKeys.Title]));
+        Assert.Equal("Example artist", Assert.IsType<string>(metadata[KnownPropertyKeys.Author]));
+        Assert.Equal(80L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         var artifact = Assert.Single(await Preview(new VectorImagePreviewPlugin(), ".ai", bytes));
         Assert.Equal((80, 40), ImageFixtures.Dimensions(artifact.Data));
     }
@@ -129,8 +130,8 @@ public sealed class ContainerImageTests
     {
         var bytes = "%!PS-Adobe-3.0 EPSF-3.0\n%%Title: Sample\n%%Creator: Example\n%%BoundingBox: -10 20 100 60\n"u8.ToArray();
         var metadata = await Extract(new VectorImagePlugin(), extension, bytes);
-        Assert.Equal(110L, Assert.IsType<long>(metadata["Width"]));
-        Assert.Equal("Sample", Assert.IsType<string>(metadata["Title"]));
+        Assert.Equal(110L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
+        Assert.Equal("Sample", Assert.IsType<string>(metadata[KnownPropertyKeys.Title]));
         Assert.Empty(await Preview(new VectorImagePreviewPlugin(), extension, bytes));
     }
 
@@ -149,10 +150,10 @@ public sealed class ContainerImageTests
 
         var bytes = stream.ToArray();
         var metadata = await Extract(new PaintDocumentPlugin(), extension, bytes);
-        Assert.Equal(90L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal(90L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         if (extension == ".ora")
         {
-            Assert.Equal(1L, Assert.IsType<long>(metadata["LayerCount"]));
+            Assert.Equal(1L, Assert.IsType<long>(metadata[KnownPropertyKeys.LayerCount]));
         }
         AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), extension, bytes)),
             "image/png", 48, 24);
@@ -183,7 +184,7 @@ public sealed class ContainerImageTests
 
             var bytes = new byte[128].Concat(await File.ReadAllBytesAsync(path)).ToArray();
             var metadata = await Extract(new PaintDocumentPlugin(), ".clip", bytes);
-            Assert.Equal(640L, Assert.IsType<long>(metadata["Width"]));
+            Assert.Equal(640L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
             AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), ".clip", bytes)),
                 "image/jpeg", 60, 40);
         }
@@ -199,7 +200,7 @@ public sealed class ContainerImageTests
         var bytes = new byte[128].Concat(ImageFixtures.OpaquePng(16, 12))
             .Concat(ImageFixtures.TransparentPng(96, 48)).ToArray();
         var metadata = await Extract(new PaintDocumentPlugin(), ".afphoto", bytes);
-        Assert.Equal(96L, Assert.IsType<long>(metadata["Width"]));
+        Assert.Equal(96L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), ".afphoto", bytes)),
             "image/png", 96, 48);
     }
@@ -209,9 +210,9 @@ public sealed class ContainerImageTests
     {
         var bytes = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "tiny-layer.xcf"));
         var metadata = await Extract(new PaintDocumentPlugin(), ".xcf", bytes);
-        Assert.Equal(4L, Assert.IsType<long>(metadata["Width"]));
-        Assert.Equal(1L, Assert.IsType<long>(metadata["LayerCount"]));
-        Assert.Equal("Test layer", Assert.IsType<string>(metadata["Comment"]));
+        Assert.Equal(4L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
+        Assert.Equal(1L, Assert.IsType<long>(metadata[KnownPropertyKeys.LayerCount]));
+        Assert.Equal("Test layer", Assert.IsType<string>(metadata[KnownPropertyKeys.Comment]));
         AssertPreview(Assert.Single(await Preview(new PaintDocumentPreviewPlugin(), ".xcf", bytes)),
             "image/png", 4, 2);
     }
@@ -223,8 +224,8 @@ public sealed class ContainerImageTests
     {
         var bytes = extension == ".wmf" ? PlaceableWmf() : EnhancedMetafile();
         var metadata = await Extract(new VectorImagePlugin(), extension, bytes);
-        Assert.Equal(1440L, Assert.IsType<long>(metadata["Width"]));
-        Assert.Equal(720L, Assert.IsType<long>(metadata["Height"]));
+        Assert.Equal(1440L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
+        Assert.Equal(720L, Assert.IsType<long>(metadata[KnownPropertyKeys.Height]));
         var preview = await Preview(new VectorImagePreviewPlugin(), extension, bytes);
         if (!NativeImageReader.CanRead(extension == ".wmf" ? MagickFormat.Wmf : MagickFormat.Emf))
         {
@@ -403,7 +404,7 @@ public sealed class ContainerImageTests
     private static async Task<MediaPreviewArtifact[]> Preview(IMetadataGatherer capability, string extension, byte[] bytes)
     {
         var properties = await Extract(capability, extension, bytes);
-        return properties.TryGetValue(MetadataPropertyNames.Preview, out var image)
+        return properties.TryGetValue(KnownPropertyKeys.Thumbnail, out var image)
             ? [Assert.IsType<MediaPreviewArtifact>(image)]
             : [];
     }
@@ -421,9 +422,9 @@ public sealed class ContainerImageTests
         Assert.Equal(extensions, metadata.FileDescriptor!.Extensions);
         Assert.Equal(extensions, preview.FileDescriptor!.Extensions);
         Assert.Equal(schema, metadata.FileDescriptor!.Schema.Id);
-        Assert.Equal(2, metadata.FileDescriptor!.Schema.Version);
+        Assert.Equal(3, metadata.FileDescriptor!.Schema.Version);
         Assert.Equal("skycd.image.container.preview", preview.FileDescriptor!.Schema.Id);
-        Assert.Equal(2, preview.FileDescriptor!.Schema.Version);
-        Assert.Contains(preview.FileDescriptor!.Schema.Fields, field => field.Key == MetadataPropertyNames.Preview);
+        Assert.Equal(3, preview.FileDescriptor!.Schema.Version);
+        Assert.Contains(preview.FileDescriptor!.Schema.Fields, field => field.Key == KnownPropertyKeys.Thumbnail);
     }
 }
