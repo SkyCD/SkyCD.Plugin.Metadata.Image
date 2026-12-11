@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,19 +14,17 @@ namespace SkyCD.Plugin.Metadata.Image.Tests;
 public class ImageMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheDocumentedImageTypesAndAVersionedSchema()
+    public void Descriptor_ClaimsTheDocumentedImageTypes()
     {
-        var descriptor = new ImageMetadataPlugin().Descriptor;
+        var descriptor = new ImageMetadataPlugin();
 
-        Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.image.metadata", descriptor.Schema.Id);
-        Assert.Equal(4, descriptor.Schema.Version);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Tags);
-        Assert.Contains(descriptor.Extensions, extension => extension == ".jpg");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".png");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".webp");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".gif");
+        Assert.Equal(ImageSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(ImageSchema.ContentTypes, descriptor.SupportedContentTypes);
+
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".jpg");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".png");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".webp");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".gif");
     }
 
     [Fact]
@@ -166,7 +164,7 @@ public class ImageMetadataPluginTests
 
         var result = await ExtractAsync(image, ".png", "image/png");
 
-        Assert.Equal("cats; dogs", Text(result, KnownPropertyKeys.Tags));
+        Assert.Equal("cats, dogs", Text(result, KnownPropertyKeys.Tags));
         Assert.Equal("Two pets on a sofa", Text(result, KnownPropertyKeys.Comment));
         Assert.Equal(8L, Integer(result, KnownPropertyKeys.Width));
     }
@@ -223,20 +221,6 @@ public class ImageMetadataPluginTests
 
         Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
         Assert.False(Boolean(result, KnownPropertyKeys.IsAnimated));
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var schema = ImageSchema.Metadata;
-        var result = await ExtractAsync(
-            ImageFixtures.JpegWithExif(12, 9, orientation: 6, new DateTime(2021, 1, 2, 3, 4, 5)),
-            ".jpg",
-            "image/jpeg");
-
-        Assert.NotEmpty(result);
-        foreach (var key in result.Keys)
-            Assert.Contains(schema.Fields, field => field.Key == key);
     }
 
     [Fact]

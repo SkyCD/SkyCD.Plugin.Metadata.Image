@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Linq;
 using System.Threading;
@@ -14,15 +14,13 @@ namespace SkyCD.Plugin.Metadata.Image.Tests;
 public class ImagePreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheDocumentedImageTypesWithAPreviewSchema()
+    public void Descriptor_ClaimsTheDocumentedImageTypes()
     {
-        var descriptor = new ImagePreviewPlugin().Descriptor;
+        var descriptor = new ImagePreviewPlugin();
 
-        Assert.Equal(ImageSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.image.preview", descriptor.Schema.Id);
-        Assert.Equal(3, descriptor.Schema.Version);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == KnownPropertyKeys.Thumbnail);
+        Assert.Equal(ImageSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(ImageSchema.ContentTypes, descriptor.SupportedContentTypes);
+
     }
 
     [Fact]
@@ -30,7 +28,7 @@ public class ImagePreviewPluginTests
     {
         var thumbnail = await RenderAsync(ImageFixtures.Jpeg(1200, 800), ".jpg", "image/jpeg", maxDimension: 256);
 
-        var (width, height) = ImageFixtures.Dimensions(thumbnail.Data);
+        var (width, height) = ImageFixtures.Dimensions(thumbnail);
         Assert.Equal(256, width);
         Assert.Equal(171, height);
         Assert.True(Math.Abs(width / (double)height - 1200 / 800.0) < 0.02);
@@ -41,7 +39,7 @@ public class ImagePreviewPluginTests
     {
         var thumbnail = await RenderAsync(ImageFixtures.OpaquePng(24, 16), ".png", "image/png", maxDimension: 256);
 
-        Assert.Equal((24, 16), ImageFixtures.Dimensions(thumbnail.Data));
+        Assert.Equal((24, 16), ImageFixtures.Dimensions(thumbnail));
     }
 
     [Fact]
@@ -49,7 +47,7 @@ public class ImagePreviewPluginTests
     {
         var thumbnail = await RenderAsync(ImageFixtures.OpaquePng(400, 3), ".png", "image/png", maxDimension: 64);
 
-        var (width, height) = ImageFixtures.Dimensions(thumbnail.Data);
+        var (width, height) = ImageFixtures.Dimensions(thumbnail);
         Assert.Equal(64, width);
         Assert.Equal(1, height);
     }
@@ -61,12 +59,12 @@ public class ImagePreviewPluginTests
         var thumbnail = await RenderAsync(
             ImageFixtures.JpegWithExif(40, 20, orientation: 6), ".jpg", "image/jpeg", maxDimension: 256);
 
-        var (width, height) = ImageFixtures.Dimensions(thumbnail.Data);
+        var (width, height) = ImageFixtures.Dimensions(thumbnail);
         Assert.Equal(20, width);
         Assert.Equal(40, height);
-        Assert.True(IsDark(Pixel(thumbnail.Data, width - 3, height / 4)), "The dark quadrant should have moved to the top right.");
-        Assert.True(IsLight(Pixel(thumbnail.Data, 2, height / 4)), "The top left should now be light.");
-        Assert.True(IsLight(Pixel(thumbnail.Data, width - 3, (height * 3) / 4)), "The bottom right should now be light.");
+        Assert.True(IsDark(Pixel(thumbnail, width - 3, height / 4)), "The dark quadrant should have moved to the top right.");
+        Assert.True(IsLight(Pixel(thumbnail, 2, height / 4)), "The top left should now be light.");
+        Assert.True(IsLight(Pixel(thumbnail, width - 3, (height * 3) / 4)), "The bottom right should now be light.");
     }
 
     [Fact]
@@ -75,9 +73,9 @@ public class ImagePreviewPluginTests
         var thumbnail = await RenderAsync(
             ImageFixtures.JpegWithExif(40, 20, orientation: 3), ".jpg", "image/jpeg", maxDimension: 256);
 
-        Assert.Equal((40, 20), ImageFixtures.Dimensions(thumbnail.Data));
-        Assert.True(IsDark(Pixel(thumbnail.Data, 35, 15)));
-        Assert.True(IsLight(Pixel(thumbnail.Data, 5, 5)));
+        Assert.Equal((40, 20), ImageFixtures.Dimensions(thumbnail));
+        Assert.True(IsDark(Pixel(thumbnail, 35, 15)));
+        Assert.True(IsLight(Pixel(thumbnail, 5, 5)));
     }
 
     [Fact]
@@ -86,9 +84,9 @@ public class ImagePreviewPluginTests
         var thumbnail = await RenderAsync(
             ImageFixtures.JpegWithExif(40, 20, orientation: 2), ".jpg", "image/jpeg", maxDimension: 256);
 
-        Assert.Equal((40, 20), ImageFixtures.Dimensions(thumbnail.Data));
-        Assert.True(IsDark(Pixel(thumbnail.Data, 35, 5)), "The dark quadrant should have mirrored to the top right.");
-        Assert.True(IsLight(Pixel(thumbnail.Data, 5, 5)));
+        Assert.Equal((40, 20), ImageFixtures.Dimensions(thumbnail));
+        Assert.True(IsDark(Pixel(thumbnail, 35, 5)), "The dark quadrant should have mirrored to the top right.");
+        Assert.True(IsLight(Pixel(thumbnail, 5, 5)));
     }
 
     [Fact]
@@ -96,9 +94,9 @@ public class ImagePreviewPluginTests
     {
         var thumbnail = await RenderAsync(ImageFixtures.Jpeg(40, 20), ".jpg", "image/jpeg", maxDimension: 256);
 
-        Assert.Equal((40, 20), ImageFixtures.Dimensions(thumbnail.Data));
-        Assert.True(IsDark(Pixel(thumbnail.Data, 5, 5)));
-        Assert.True(IsLight(Pixel(thumbnail.Data, 35, 15)));
+        Assert.Equal((40, 20), ImageFixtures.Dimensions(thumbnail));
+        Assert.True(IsDark(Pixel(thumbnail, 5, 5)));
+        Assert.True(IsLight(Pixel(thumbnail, 35, 15)));
     }
 
     [Fact]
@@ -106,10 +104,9 @@ public class ImagePreviewPluginTests
     {
         var thumbnail = await RenderAsync(ImageFixtures.TransparentPng(30, 12), ".png", "image/png", maxDimension: 256);
 
-        Assert.Equal("image/png", thumbnail.ContentType);
-        Assert.Equal((30, 12), ImageFixtures.Dimensions(thumbnail.Data));
-        Assert.Equal(0, Pixel(thumbnail.Data, 2, 6).Alpha);
-        Assert.True(Pixel(thumbnail.Data, 26, 6).Alpha > 0);
+        Assert.Equal((30, 12), ImageFixtures.Dimensions(thumbnail));
+        Assert.Equal(0, Pixel(thumbnail, 2, 6).Alpha);
+        Assert.True(Pixel(thumbnail, 26, 6).Alpha > 0);
     }
 
     [Fact]
@@ -117,10 +114,9 @@ public class ImagePreviewPluginTests
     {
         var thumbnail = await RenderAsync(ImageFixtures.Jpeg(900, 900), ".jpg", "image/jpeg", maxDimension: 512);
 
-        Assert.Equal("image/jpeg", thumbnail.ContentType);
-        Assert.Equal((512, 512), ImageFixtures.Dimensions(thumbnail.Data));
-        Assert.True(thumbnail.Data.Length <= 4 * 1024 * 1024,
-            $"Thumbnail was {thumbnail.Data.Length} bytes, above the host artifact budget.");
+        Assert.Equal((512, 512), ImageFixtures.Dimensions(thumbnail));
+        Assert.True(thumbnail.Length <= 4 * 1024 * 1024,
+            $"Thumbnail was {thumbnail.Length} bytes, above the host artifact budget.");
     }
 
     [Fact]
@@ -128,8 +124,8 @@ public class ImagePreviewPluginTests
     {
         var thumbnail = await RenderAsync(ImageFixtures.AnimatedGif(6, 4, frameCount: 4), ".gif", "image/gif", maxDimension: 256);
 
-        Assert.Equal((6, 4), ImageFixtures.Dimensions(thumbnail.Data));
-        Assert.True(thumbnail.Data.Length > 0);
+        Assert.Equal((6, 4), ImageFixtures.Dimensions(thumbnail));
+        Assert.True(thumbnail.Length > 0);
     }
 
     [Fact]
@@ -207,7 +203,7 @@ public class ImagePreviewPluginTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new ImagePluginOptions(maxSourceBytes: 0));
     }
 
-    private static async Task<MediaPreviewArtifact> RenderAsync(
+    private static async Task<byte[]> RenderAsync(
         byte[] image,
         string extension,
         string contentType,
@@ -217,7 +213,7 @@ public class ImagePreviewPluginTests
         using var source = new MeteredImageStream(image);
 
         var properties = await GatheringTestInput.GatherAsync(plugin, extension, source, contentType);
-        return Assert.IsType<MediaPreviewArtifact>(properties[KnownPropertyKeys.Thumbnail]);
+        return Assert.IsType<byte[]>(properties[KnownPropertyKeys.Thumbnail]);
     }
 
     private static SKColor Pixel(ReadOnlyMemory<byte> image, int x, int y)

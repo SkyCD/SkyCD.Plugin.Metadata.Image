@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -28,20 +28,19 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => ImageSchema.PreviewSchemaId;
     public string DisplayName => "Image Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public MediaDescriptor Descriptor =>
-        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Preview);
+    public IReadOnlyList<string> SupportedExtensions => ImageSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => ImageSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
@@ -57,7 +56,7 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
             data, probe, options.MaxThumbnailDimension, options.JpegQuality, cancellationToken);
         input.Progress?.Report(new MediaProgress(1));
 
-        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data);
+        properties[KnownPropertyKeys.Thumbnail] = thumbnail.Data;
         return MetadataGatheringResult.Success(SourceId);
     }
 }

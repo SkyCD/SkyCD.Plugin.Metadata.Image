@@ -11,19 +11,19 @@ namespace SkyCD.Plugin.Metadata.Image;
 
 public sealed class RawImagePlugin : XmpMetadataConsumer, IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => "skycd.image.raw.metadata";
     public string DisplayName => "Raw Image";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public MediaDescriptor Descriptor => new(Extensions, [], ContainerSchema.Raw);
+    public IReadOnlyList<string> SupportedExtensions => Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => [];
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     internal static readonly string[] Extensions = [".3fr", ".arw", ".cr2", ".crw", ".crx", ".dng", ".gpr", ".kdc", ".nef", ".orf", ".pef", ".raf", ".rw2", ".rwl", ".srw"];
 

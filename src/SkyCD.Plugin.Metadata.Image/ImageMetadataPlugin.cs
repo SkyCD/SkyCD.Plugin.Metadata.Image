@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -17,13 +17,10 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// </summary>
 public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => ImageSchema.MetadataSchemaId;
     public string DisplayName => "Image Metadata";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -41,8 +38,10 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(ImageSchema.Extensions, ImageSchema.ContentTypes, ImageSchema.Metadata);
+    public IReadOnlyList<string> SupportedExtensions => ImageSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => ImageSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

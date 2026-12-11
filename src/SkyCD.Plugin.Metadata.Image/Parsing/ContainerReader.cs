@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -39,17 +39,16 @@ internal static class ContainerReader
         if (values is null)
             return MetadataGatheringResult.Skip(sourceId);
 
-        foreach (var (key, value) in values.Values)
-            properties[key] = value;
+        values.WriteProperties(properties);
 
         return MetadataGatheringResult.Success(sourceId);
     }
 
     public static async Task<MetadataGatheringResult> GatherPreviewAsync(
         string sourceId, MetadataGatheringInput input, IDictionary<string, object> properties,
-        Func<Input, Task<MediaPreviewArtifact?>> read, CancellationToken token)
+        Func<Input, Task<byte[]?>> read, CancellationToken token)
     {
-        MediaPreviewArtifact? artifact = null;
+        byte[]? artifact = null;
         try
         {
             token.ThrowIfCancellationRequested();
@@ -131,7 +130,7 @@ internal static class ContainerReader
         }
     }
 
-    public static MediaPreviewArtifact? Thumbnail(byte[]? data, CancellationToken token, int orientation = 1)
+    public static byte[]? Thumbnail(byte[]? data, CancellationToken token, int orientation = 1)
     {
         if (data is null)
         {
@@ -158,11 +157,11 @@ internal static class ContainerReader
 
         var thumbnail = ImageDecoder.RenderThumbnail(data, probe, ThumbnailEdge, 85, token);
         return thumbnail.Data.Length <= 4 * MiB
-            ? new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data)
+            ? thumbnail.Data
             : null;
     }
 
-    public static MediaPreviewArtifact? Encode(SKBitmap bitmap)
+    public static byte[]? Encode(SKBitmap bitmap)
     {
         var hasAlpha = false;
         foreach (var pixel in bitmap.Pixels)
@@ -180,7 +179,7 @@ internal static class ContainerReader
             : image.Encode(SKEncodedImageFormat.Jpeg, 85);
         var data = encoded?.ToArray();
         return data is { Length: <= 4 * MiB }
-            ? new MediaPreviewArtifact(hasAlpha ? "image/png" : "image/jpeg", data)
+            ? data
             : null;
     }
 }

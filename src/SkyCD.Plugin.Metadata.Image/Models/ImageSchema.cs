@@ -1,4 +1,5 @@
-using SkyCD.SDK.Capabilities.Properties;
+using System;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -14,14 +15,11 @@ public static class ImageSchema
     public const string MetadataSchemaId = "skycd.image.metadata";
 
     /// <summary>Version 3 publishes embedded tags under the SDK catalog property name.</summary>
-    public const int MetadataSchemaVersion = 4;
 
     public const string PreviewSchemaId = "skycd.image.preview";
-    public const int PreviewSchemaVersion = 3;
 
     /// <summary>Tags read from TIFF containers the thumbnail decoder does not present.</summary>
     public const string ContainerTagsSchemaId = "skycd.image.tags";
-    public const int ContainerTagsSchemaVersion = 3;
 
     /// <summary>Extensions the plugin claims, including the leading dot.</summary>
     public static readonly IReadOnlyList<string> Extensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
@@ -39,34 +37,10 @@ public static class ImageSchema
 
     public static readonly IReadOnlyList<string> ContainerContentTypes = ["image/tiff"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(KnownPropertyKeys.Width, "px"),
-        new MediaMetadataField(KnownPropertyKeys.Height, "px"),
-        new MediaMetadataField(KnownPropertyKeys.Format),
-        new MediaMetadataField(KnownPropertyKeys.HasAlpha),
-        new MediaMetadataField(KnownPropertyKeys.Orientation),
-        new MediaMetadataField(KnownPropertyKeys.RotationDegrees, "deg"),
-        new MediaMetadataField(KnownPropertyKeys.FrameCount),
-        new MediaMetadataField(KnownPropertyKeys.IsAnimated),
-        new MediaMetadataField(KnownPropertyKeys.CapturedAt),
-        new MediaMetadataField(KnownPropertyKeys.Tags),
-        new MediaMetadataField(KnownPropertyKeys.Comment),
-        new MediaMetadataField(KnownPropertyKeys.Rating)
-    ]);
-
     /// <summary>
     /// The preview image published through the properties dictionary.
     /// </summary>
-    public static MediaMetadataSchema Preview { get; } =
-        new(PreviewSchemaId, PreviewSchemaVersion, [new(KnownPropertyKeys.Thumbnail)]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 
     /// <summary>Same fields as the metadata schema, published for containers whose pixels are not decoded.</summary>
-    public static MediaMetadataSchema ContainerTags { get; } =
-        new(ContainerTagsSchemaId, ContainerTagsSchemaVersion,
-        [
-            new MediaMetadataField(KnownPropertyKeys.Tags),
-            new MediaMetadataField(KnownPropertyKeys.Comment),
-            new MediaMetadataField(KnownPropertyKeys.Rating)
-        ]);
 }

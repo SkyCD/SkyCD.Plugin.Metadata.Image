@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.IO;
 using System.Linq;
@@ -37,15 +37,15 @@ internal static class RawImageReader
         values.Text(KnownPropertyKeys.CameraModel, ifd?.GetString(TagModel));
         values.Text(KnownPropertyKeys.LensModel, exif?.GetString(TagLensModel));
         values.Integer(KnownPropertyKeys.Iso, GetInteger(exif, TagIsoEquivalent));
-        values.Text(KnownPropertyKeys.Aperture, exif?.GetDescription(TagFNumber));
-        values.Text(KnownPropertyKeys.ExposureTime, exif?.GetDescription(TagExposureTime));
-        values.Integer(KnownPropertyKeys.FocalLength, GetInteger(exif, TagFocalLength));
+        values.Number(KnownPropertyKeys.Aperture, GetNumber(exif, TagFNumber));
+        values.Number(KnownPropertyKeys.ExposureTime, GetNumber(exif, TagExposureTime));
+        values.Number(KnownPropertyKeys.FocalLength, GetNumber(exif, TagFocalLength));
         values.Text(KnownPropertyKeys.Software, ifd?.GetString(TagSoftware));
         values.AddEmbedded(EmbeddedMetadataReader.Read(data, xmpReader));
         return values;
     }
 
-    public static async Task<MediaPreviewArtifact?> ReadPreview(Input input)
+    public static async Task<byte[]?> ReadPreview(Input input)
     {
         var data = await input.Prefix(ScanBytes).ConfigureAwait(false);
         var header = data[..Math.Min(data.Length, HeaderBytes)];
@@ -69,6 +69,11 @@ internal static class RawImageReader
 
     private static int? GetInteger(ExifDirectoryBase? directory, int tag) =>
         directory is not null && directory.TryGetInt32(tag, out var value) ? value : null;
+
+    private static double? GetNumber(ExifDirectoryBase? directory, int tag) =>
+        directory is not null && directory.TryGetRational(tag, out var value) && value.Denominator != 0
+            ? (double)value.Numerator / value.Denominator
+            : null;
 
     private static int GetOrientation(ExifIfd0Directory? directory) =>
         GetInteger(directory, TagOrientation) is >= 1 and <= 8 and var orientation ? orientation : 1;

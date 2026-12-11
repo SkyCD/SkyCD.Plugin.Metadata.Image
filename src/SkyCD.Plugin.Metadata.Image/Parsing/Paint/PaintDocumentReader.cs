@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Buffers.Binary;
 using System.Globalization;
@@ -27,7 +27,7 @@ internal static class PaintDocumentReader
         _ => ReadAffinityMetadata(input)
     };
 
-    public static Task<MediaPreviewArtifact?> ReadPreview(Input input) => input.Extension switch
+    public static Task<byte[]?> ReadPreview(Input input) => input.Extension switch
     {
         "xcf" => ReadXcfPreview(input),
         "kra" or "ora" => Task.FromResult(ReadArchivePreview(input)),
@@ -77,7 +77,7 @@ internal static class PaintDocumentReader
         return values;
     }
 
-    private static MediaPreviewArtifact? ReadArchivePreview(Input input)
+    private static byte[]? ReadArchivePreview(Input input)
     {
         using var archive = new ZipArchive(input.OpenArchive());
         var preferred = input.Extension == "ora" ? "Thumbnails/thumbnail.png" : "preview.png";
@@ -197,7 +197,7 @@ internal static class PaintDocumentReader
         }
     }
 
-    private static async Task<MediaPreviewArtifact?> ReadXcfPreview(Input input)
+    private static async Task<byte[]?> ReadXcfPreview(Input input)
     {
         var data = await input.Whole(DecodeBytes).ConfigureAwait(false);
         return data is not null && IsXcf(data) ? NativeImageReader.Composite(data, MagickFormat.Xcf, input) : null;
@@ -264,7 +264,7 @@ internal static class PaintDocumentReader
         return values;
     }
 
-    private static MediaPreviewArtifact? ReadClipPreview(SqliteConnection connection, Input input)
+    private static byte[]? ReadClipPreview(SqliteConnection connection, Input input)
     {
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT ImageData FROM CanvasPreview WHERE length(ImageData) BETWEEN 1 AND $limit ORDER BY length(ImageData) DESC LIMIT 1";
@@ -288,7 +288,7 @@ internal static class PaintDocumentReader
         return values;
     }
 
-    private static async Task<MediaPreviewArtifact?> ReadAffinityPreview(Input input) =>
+    private static async Task<byte[]?> ReadAffinityPreview(Input input) =>
         EmbeddedPreviewReader.Png(await input.Prefix(ExtendedBytes).ConfigureAwait(false), input.Token);
 
     private static uint U32(ReadOnlySpan<byte> data) => BinaryPrimitives.ReadUInt32BigEndian(data);

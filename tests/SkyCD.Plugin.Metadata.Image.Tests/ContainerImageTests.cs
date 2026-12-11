@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Buffers.Binary;
@@ -30,8 +30,6 @@ public sealed class ContainerImageTests
         AssertPair(new PaintDocumentPlugin(), new PaintDocumentPreviewPlugin(),
             "skycd.image.document.metadata", [".xcf", ".kra", ".ora", ".clip", ".afphoto", ".afdesign", ".afpub", ".aftemplate"]);
     }
-
-
 
     [Fact]
     public async Task PhotoshopReadsTheHeaderAndEmbeddedResource()
@@ -118,7 +116,7 @@ public sealed class ContainerImageTests
         Assert.Equal("Example artist", Assert.IsType<string>(metadata[KnownPropertyKeys.Author]));
         Assert.Equal(80L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         var artifact = Assert.Single(await Preview(new VectorImagePreviewPlugin(), ".ai", bytes));
-        Assert.Equal((80, 40), ImageFixtures.Dimensions(artifact.Data));
+        Assert.Equal((80, 40), ImageFixtures.Dimensions(artifact));
     }
 
     [Theory]
@@ -234,8 +232,8 @@ public sealed class ContainerImageTests
         else
         {
             var artifact = Assert.Single(preview);
-            Assert.InRange(artifact.Data.Length, 1, 4 * 1024 * 1024);
-            var (width, height) = ImageFixtures.Dimensions(artifact.Data);
+            Assert.InRange(artifact.Length, 1, 4 * 1024 * 1024);
+            var (width, height) = ImageFixtures.Dimensions(artifact);
             Assert.InRange(Math.Max(width, height), 1, 512);
         }
     }
@@ -284,6 +282,27 @@ public sealed class ContainerImageTests
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(92), 20);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(104), 20);
         return bytes;
+    }
+
+    [Fact]
+    public async Task RawCameraMeasurementsAreGatheredAsNumbers()
+    {
+        static MetadataFixtures.TiffEntry Rational(ushort tag, uint numerator, uint denominator)
+        {
+            var bytes = new byte[8];
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes, numerator);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), denominator);
+            return new MetadataFixtures.TiffEntry(tag, 5, 1, bytes);
+        }
+
+        var data = MetadataFixtures.TiffWithSubIfd(littleEndian: true, [],
+            [Rational(0x829D, 28, 10), Rational(0x829A, 1, 400), Rational(0x920A, 355, 10)]);
+
+        var fields = await Extract(new RawImagePlugin(), ".dng", data);
+
+        Assert.Equal(2.8, Assert.IsType<double>(fields[KnownPropertyKeys.Aperture]));
+        Assert.Equal(0.0025, Assert.IsType<double>(fields[KnownPropertyKeys.ExposureTime]));
+        Assert.Equal(35.5, Assert.IsType<double>(fields[KnownPropertyKeys.FocalLength]));
     }
 
     [Fact]
@@ -394,37 +413,35 @@ public sealed class ContainerImageTests
         entry.Write(bytes);
     }
 
-
     private static async Task<Dictionary<string, object>> Extract(IMetadataGatherer capability, string extension, byte[] bytes)
     {
         using var stream = new MemoryStream(bytes, writable: false);
         return await GatheringTestInput.GatherAsync(capability, extension, stream);
     }
 
-    private static async Task<MediaPreviewArtifact[]> Preview(IMetadataGatherer capability, string extension, byte[] bytes)
+    private static async Task<byte[][]> Preview(IMetadataGatherer capability, string extension, byte[] bytes)
     {
         var properties = await Extract(capability, extension, bytes);
         return properties.TryGetValue(KnownPropertyKeys.Thumbnail, out var image)
-            ? [Assert.IsType<MediaPreviewArtifact>(image)]
+            ? [Assert.IsType<byte[]>(image)]
             : [];
     }
 
-    private static void AssertPreview(MediaPreviewArtifact artifact, string mimeType, int width, int height)
+    private static void AssertPreview(byte[] artifact, string mimeType, int width, int height)
     {
-        Assert.Equal(mimeType, artifact.ContentType);
-        Assert.InRange(artifact.Data.Length, 1, 4 * 1024 * 1024);
-        Assert.Equal((width, height), ImageFixtures.Dimensions(artifact.Data.ToArray()));
+
+        Assert.InRange(artifact.Length, 1, 4 * 1024 * 1024);
+        Assert.Equal((width, height), ImageFixtures.Dimensions(artifact));
     }
 
     private static void AssertPair(IMetadataGatherer metadata, IMetadataGatherer preview,
         string schema, string[] extensions)
     {
-        Assert.Equal(extensions, metadata.FileDescriptor!.Extensions);
-        Assert.Equal(extensions, preview.FileDescriptor!.Extensions);
-        Assert.Equal(schema, metadata.FileDescriptor!.Schema.Id);
-        Assert.Equal(3, metadata.FileDescriptor!.Schema.Version);
-        Assert.Equal("skycd.image.container.preview", preview.FileDescriptor!.Schema.Id);
-        Assert.Equal(3, preview.FileDescriptor!.Schema.Version);
-        Assert.Contains(preview.FileDescriptor!.Schema.Fields, field => field.Key == KnownPropertyKeys.Thumbnail);
+        foreach (var extension in extensions)
+        {
+            using var input = new MetadataGatheringInput { FileName = "test" + extension };
+            Assert.True(metadata.IsSupported(input));
+            Assert.True(preview.IsSupported(input));
+        }
     }
 }

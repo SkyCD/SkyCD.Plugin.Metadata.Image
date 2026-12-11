@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Buffers.Binary;
 using System.Globalization;
@@ -69,7 +69,7 @@ internal static class VectorImageReader
         return values;
     }
 
-    public static async Task<MediaPreviewArtifact?> ReadPreview(Input input)
+    public static async Task<byte[]?> ReadPreview(Input input)
     {
         if (input.Extension is "svg" or "svgz")
         {
@@ -122,14 +122,12 @@ internal static class VectorImageReader
         if (rdf is not null && xmpReader?.ReadPacket(
             Encoding.UTF8.GetBytes(rdf.ToString(SaveOptions.DisableFormatting))) is { } xmp)
         {
-            var scan = new PropertiesCollection(collecting: true);
-            foreach (var keyword in xmp.Keywords)
-            {
-                scan[KnownPropertyKeys.Tags] = keyword;
-            }
-            scan[KnownPropertyKeys.Comment] = xmp.Comment ?? comment;
-            scan[KnownPropertyKeys.Rating] = EmbeddedMetadataReader.ToStars(xmp.Rating);
-            values.AddEmbedded(new EmbeddedMetadata(scan, null));
+            values.AddEmbedded(new EmbeddedMetadata(
+            [
+                (KnownPropertyKeys.Tags, string.Join("; ", xmp.Keywords)),
+                (KnownPropertyKeys.Comment, xmp.Comment ?? comment),
+                (KnownPropertyKeys.Rating, EmbeddedMetadataReader.ToStars(xmp.Rating))
+            ], null));
         }
         else
         {
@@ -138,7 +136,7 @@ internal static class VectorImageReader
         return values;
     }
 
-    private static MediaPreviewArtifact? RenderSvg(XElement? root, Input input)
+    private static byte[]? RenderSvg(XElement? root, Input input)
     {
         if (root is null)
         {
@@ -268,7 +266,7 @@ internal static class VectorImageReader
         return values;
     }
 
-    private static MediaPreviewArtifact? RenderPdf(byte[] data, Input input)
+    private static byte[]? RenderPdf(byte[] data, Input input)
     {
         using var document = PdfDocument.Open(data);
         if (document.NumberOfPages == 0)

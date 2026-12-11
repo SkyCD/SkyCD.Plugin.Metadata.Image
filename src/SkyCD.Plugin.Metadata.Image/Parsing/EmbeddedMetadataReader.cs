@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,15 +18,15 @@ using MetadataPair = MetadataExtractor.KeyValuePair;
 namespace SkyCD.Plugin.Metadata.Image.Parsing;
 
 /// <summary>The catalog tags and capture date one container carries.</summary>
-internal readonly record struct EmbeddedMetadata(IReadOnlyDictionary<string, object?> Tags, DateTimeOffset? CapturedAt)
+internal readonly record struct EmbeddedMetadata(IReadOnlyList<(string Key, object? Value)> Candidates, DateTimeOffset? CapturedAt)
 {
-    public static EmbeddedMetadata Empty { get; } = new(new PropertiesCollection(collecting: true), null);
+    public static EmbeddedMetadata Empty { get; } = new([], null);
 
     public void WriteProperties(IDictionary<string, object> properties)
     {
-        foreach (var (key, value) in Tags)
+        foreach (var (key, value) in Candidates)
         {
-            if (value is not null)
+            if (value is not null && (value is not string text || !string.IsNullOrWhiteSpace(text)))
             {
                 properties[key] = value;
             }
@@ -67,7 +67,7 @@ internal static class EmbeddedMetadataReader
             return EmbeddedMetadata.Empty;
         }
 
-        var tags = new PropertiesCollection(collecting: true);
+        var tags = new List<(string Key, object? Value)>();
         if (xmpReader is not null)
         {
             ApplyXmp(directories, tags, xmpReader);
@@ -80,7 +80,7 @@ internal static class EmbeddedMetadataReader
         return new EmbeddedMetadata(tags, ReadCapturedAt(directories));
     }
 
-    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan, IXmpPacketReader xmpReader)
+    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, List<(string Key, object? Value)> scan, IXmpPacketReader xmpReader)
     {
         foreach (var directory in directories)
         {
@@ -105,21 +105,18 @@ internal static class EmbeddedMetadataReader
                 continue;
             }
 
-            foreach (var keyword in metadata.Keywords)
-            {
-                scan[KnownPropertyKeys.Tags] = keyword;
-            }
+            scan.Add((KnownPropertyKeys.Tags, string.Join("; ", metadata.Keywords)));
 
             if (metadata.Comment is not null)
             {
-                scan[KnownPropertyKeys.Comment] = metadata.Comment;
+                scan.Add((KnownPropertyKeys.Comment, metadata.Comment));
             }
 
-            scan[KnownPropertyKeys.Rating] = ToStars(metadata.Rating);
+            scan.Add((KnownPropertyKeys.Rating, ToStars(metadata.Rating)));
         }
     }
 
-    private static void ApplyIptc(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
+    private static void ApplyIptc(IReadOnlyList<MetadataDirectory> directories, List<(string Key, object? Value)> scan)
     {
         foreach (var directory in directories)
         {
@@ -128,30 +125,27 @@ internal static class EmbeddedMetadataReader
                 continue;
             }
 
-            foreach (var keyword in iptc.GetStringArray(IptcDirectory.TagKeywords) ?? [])
-            {
-                scan[KnownPropertyKeys.Tags] = keyword;
-            }
+            scan.Add((KnownPropertyKeys.Tags, string.Join("; ", iptc.GetStringArray(IptcDirectory.TagKeywords) ?? [])));
 
-            scan[KnownPropertyKeys.Comment] = iptc.GetString(IptcDirectory.TagCaption);
+            scan.Add((KnownPropertyKeys.Comment, iptc.GetString(IptcDirectory.TagCaption)));
         }
     }
 
-    private static void ApplyExif(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
+    private static void ApplyExif(IReadOnlyList<MetadataDirectory> directories, List<(string Key, object? Value)> scan)
     {
         foreach (var directory in directories)
         {
             switch (directory)
             {
                 case ExifIfd0Directory ifd0:
-                    scan[KnownPropertyKeys.Tags] = ifd0.GetDescription(ExifDirectoryBase.TagWinKeywords);
-                    scan[KnownPropertyKeys.Comment] = ifd0.GetDescription(ExifDirectoryBase.TagWinComment);
-                    scan[KnownPropertyKeys.Comment] = ifd0.GetString(ExifDirectoryBase.TagImageDescription);
-                    scan[KnownPropertyKeys.Comment] = ifd0.GetDescription(ExifDirectoryBase.TagUserComment);
-                    scan[KnownPropertyKeys.Rating] = ToStars(ReadRating(ifd0));
+                    scan.Add((KnownPropertyKeys.Tags, ifd0.GetDescription(ExifDirectoryBase.TagWinKeywords)));
+                    scan.Add((KnownPropertyKeys.Comment, ifd0.GetDescription(ExifDirectoryBase.TagWinComment)));
+                    scan.Add((KnownPropertyKeys.Comment, ifd0.GetString(ExifDirectoryBase.TagImageDescription)));
+                    scan.Add((KnownPropertyKeys.Comment, ifd0.GetDescription(ExifDirectoryBase.TagUserComment)));
+                    scan.Add((KnownPropertyKeys.Rating, ToStars(ReadRating(ifd0))));
                     break;
                 case ExifSubIfdDirectory subIfd:
-                    scan[KnownPropertyKeys.Comment] = subIfd.GetDescription(ExifDirectoryBase.TagUserComment);
+                    scan.Add((KnownPropertyKeys.Comment, subIfd.GetDescription(ExifDirectoryBase.TagUserComment)));
                     break;
             }
         }
@@ -161,7 +155,7 @@ internal static class EmbeddedMetadataReader
     /// PNG stores keywords and captions as uncompressed or compressed text chunks. The library inflates a
     /// compressed chunk before this mapping sees it, so both reach the catalog with the same meaning.
     /// </summary>
-    private static void ApplyPngText(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
+    private static void ApplyPngText(IReadOnlyList<MetadataDirectory> directories, List<(string Key, object? Value)> scan)
     {
         foreach (var directory in directories)
         {
@@ -178,26 +172,26 @@ internal static class EmbeddedMetadataReader
         }
     }
 
-    private static void ApplyPngTextValue(string keyword, string text, PropertiesCollection scan)
+    private static void ApplyPngTextValue(string keyword, string text, List<(string Key, object? Value)> scan)
     {
         if (keyword.Equals("Keywords", StringComparison.OrdinalIgnoreCase))
         {
-            scan[KnownPropertyKeys.Tags] = text;
+            scan.Add((KnownPropertyKeys.Tags, text));
         }
         else if (keyword.Equals("Comment", StringComparison.OrdinalIgnoreCase) ||
                  keyword.Equals("Description", StringComparison.OrdinalIgnoreCase))
         {
-            scan[KnownPropertyKeys.Comment] = text;
+            scan.Add((KnownPropertyKeys.Comment, text));
         }
     }
 
-    private static void ApplyJpegComments(IReadOnlyList<MetadataDirectory> directories, PropertiesCollection scan)
+    private static void ApplyJpegComments(IReadOnlyList<MetadataDirectory> directories, List<(string Key, object? Value)> scan)
     {
         foreach (var directory in directories)
         {
             if (directory is JpegCommentDirectory comment)
             {
-                scan[KnownPropertyKeys.Comment] = comment.GetString(JpegCommentDirectory.TagComment);
+                scan.Add((KnownPropertyKeys.Comment, comment.GetString(JpegCommentDirectory.TagComment)));
             }
         }
     }

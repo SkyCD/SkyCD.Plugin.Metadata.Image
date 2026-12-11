@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -196,16 +196,14 @@ public sealed class ContainerTagsPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyTiffExtensions()
     {
-        var descriptor = new ContainerTagsPlugin().Descriptor;
+        var descriptor = new ContainerTagsPlugin();
 
-        Assert.Equal([".tif", ".tiff"], descriptor.Extensions);
-        Assert.Equal(["image/tiff"], descriptor.ContentTypes);
-        Assert.DoesNotContain(".jpg", descriptor.Extensions);
-        Assert.DoesNotContain(".png", descriptor.Extensions);
-        Assert.DoesNotContain(".xmp", descriptor.Extensions);
-        Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.Schema.Id);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Tags);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == KnownPropertyKeys.Rating);
+        Assert.Equal([".tif", ".tiff"], descriptor.SupportedExtensions);
+        Assert.Equal(["image/tiff"], descriptor.SupportedContentTypes);
+        Assert.DoesNotContain(".jpg", descriptor.SupportedExtensions);
+        Assert.DoesNotContain(".png", descriptor.SupportedExtensions);
+        Assert.DoesNotContain(".xmp", descriptor.SupportedExtensions);
+
     }
 
     private static async Task<Dictionary<string, object>> ExtractAsync(byte[] data, string extension)

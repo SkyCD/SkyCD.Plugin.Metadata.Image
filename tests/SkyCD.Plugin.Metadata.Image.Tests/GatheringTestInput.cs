@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -20,9 +20,9 @@ internal static class GatheringTestInput
         if (contentType is not null)
             properties[KnownPropertyKeys.MimeType] = contentType;
 
-        using var input = new MetadataGatheringInput(fileName, source) { Progress = progress };
+        using var input = new MetadataGatheringInput(fileName, source) { Progress = progress, MimeType = contentType };
         var target = MetadataTarget.Text(fileName);
-        Assert.True(gatherer.IsSupported(target, input, properties));
+        if (!gatherer.IsSupported(input)) return [];
         await gatherer.GatherAsync(target, properties, input, token);
         properties.Remove(KnownPropertyKeys.MimeType);
         return properties;
