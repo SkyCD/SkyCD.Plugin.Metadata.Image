@@ -11,7 +11,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 
 public sealed class VectorImagePlugin : XmpMetadataConsumer, IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => "skycd.image.document.metadata";
     public string DisplayName => "Vector Image";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -21,10 +21,6 @@ public sealed class VectorImagePlugin : XmpMetadataConsumer, IMetadataGatherer
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public string OutputSchemaId => "skycd.image.document.metadata";
-    public int OutputSchemaVersion => 3;
-    public IReadOnlyList<string> OutputPropertyKeys => ContainerSchema.DocumentPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => Extensions;
     public IReadOnlyList<string> SupportedContentTypes => [];
     public int GatheringPriority => 0;

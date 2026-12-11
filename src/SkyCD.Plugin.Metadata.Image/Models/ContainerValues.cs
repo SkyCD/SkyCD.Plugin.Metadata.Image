@@ -26,6 +26,14 @@ internal sealed class ContainerValues(string format)
         }
     }
 
+    public void Number(string key, double? value)
+    {
+        if (value is { } number && double.IsFinite(number))
+        {
+            values[key] = number;
+        }
+    }
+
     public void Size(long width, long height)
     {
         Integer(KnownPropertyKeys.Width, width > 0 ? width : null);

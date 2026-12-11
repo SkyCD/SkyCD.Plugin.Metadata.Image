@@ -15,14 +15,11 @@ public static class ImageSchema
     public const string MetadataSchemaId = "skycd.image.metadata";
 
     /// <summary>Version 3 publishes embedded tags under the SDK catalog property name.</summary>
-    public const int MetadataSchemaVersion = 4;
 
     public const string PreviewSchemaId = "skycd.image.preview";
-    public const int PreviewSchemaVersion = 3;
 
     /// <summary>Tags read from TIFF containers the thumbnail decoder does not present.</summary>
     public const string ContainerTagsSchemaId = "skycd.image.tags";
-    public const int ContainerTagsSchemaVersion = 3;
 
     /// <summary>Extensions the plugin claims, including the leading dot.</summary>
     public static readonly IReadOnlyList<string> Extensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
@@ -40,36 +37,10 @@ public static class ImageSchema
 
     public static readonly IReadOnlyList<string> ContainerContentTypes = ["image/tiff"];
 
-    public static readonly IReadOnlyDictionary<string, string> MetadataUnits = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        [KnownPropertyKeys.Width] = "px",
-        [KnownPropertyKeys.Height] = "px",
-        [KnownPropertyKeys.RotationDegrees] = "deg"
-    };
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        KnownPropertyKeys.Width,
-        KnownPropertyKeys.Height,
-        KnownPropertyKeys.Format,
-        KnownPropertyKeys.HasAlpha,
-        KnownPropertyKeys.Orientation,
-        KnownPropertyKeys.RotationDegrees,
-        KnownPropertyKeys.FrameCount,
-        KnownPropertyKeys.IsAnimated,
-        KnownPropertyKeys.CapturedAt,
-        KnownPropertyKeys.Tags,
-        KnownPropertyKeys.Comment,
-        KnownPropertyKeys.Rating
-    ];
-
     /// <summary>
     /// The preview image published through the properties dictionary.
     /// </summary>
     public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 
     /// <summary>Same fields as the metadata schema, published for containers whose pixels are not decoded.</summary>
-    public static readonly IReadOnlyList<string> ContainerTagsPropertyKeys = [
-        KnownPropertyKeys.Tags,
-        KnownPropertyKeys.Comment,
-        KnownPropertyKeys.Rating
-    ];
 }

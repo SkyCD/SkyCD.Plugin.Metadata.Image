@@ -17,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// </summary>
 public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => ImageSchema.MetadataSchemaId;
     public string DisplayName => "Image Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -39,10 +39,6 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string OutputSchemaId => ImageSchema.MetadataSchemaId;
-    public int OutputSchemaVersion => ImageSchema.MetadataSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => ImageSchema.MetadataPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => ImageSchema.MetadataUnits;
     public IReadOnlyList<string> SupportedExtensions => ImageSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => ImageSchema.ContentTypes;
     public int GatheringPriority => 0;

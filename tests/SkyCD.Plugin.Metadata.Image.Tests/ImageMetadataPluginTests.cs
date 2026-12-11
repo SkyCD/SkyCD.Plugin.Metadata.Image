@@ -14,15 +14,13 @@ namespace SkyCD.Plugin.Metadata.Image.Tests;
 public class ImageMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheDocumentedImageTypesAndAVersionedSchema()
+    public void Descriptor_ClaimsTheDocumentedImageTypes()
     {
         var descriptor = new ImageMetadataPlugin();
 
         Assert.Equal(ImageSchema.Extensions, descriptor.SupportedExtensions);
         Assert.Equal(ImageSchema.ContentTypes, descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.image.metadata", descriptor.OutputSchemaId);
-        Assert.Equal(4, descriptor.OutputSchemaVersion);
-        Assert.Contains(MetadataPropertyNames.Tags, descriptor.OutputPropertyKeys);
+
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".jpg");
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".png");
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".webp");
@@ -223,19 +221,6 @@ public class ImageMetadataPluginTests
 
         Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
         Assert.False(Boolean(result, KnownPropertyKeys.IsAnimated));
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var result = await ExtractAsync(
-            ImageFixtures.JpegWithExif(12, 9, orientation: 6, new DateTime(2021, 1, 2, 3, 4, 5)),
-            ".jpg",
-            "image/jpeg");
-
-        Assert.NotEmpty(result);
-        foreach (var key in result.Keys)
-            Assert.Contains(key, ImageSchema.MetadataPropertyKeys);
     }
 
     [Fact]

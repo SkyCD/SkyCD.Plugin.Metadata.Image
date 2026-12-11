@@ -13,7 +13,7 @@ public sealed class PaintDocumentPreviewPlugin : IMetadataGatherer
 {
     public PaintDocumentPreviewPlugin() => NativeImageReader.EnsureInitialized();
 
-    public string SourceId => OutputSchemaId;
+    public string SourceId => "skycd.image.container.preview";
     public string DisplayName => "Paint Document Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -23,10 +23,6 @@ public sealed class PaintDocumentPreviewPlugin : IMetadataGatherer
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public string OutputSchemaId => "skycd.image.container.preview";
-    public int OutputSchemaVersion => 3;
-    public IReadOnlyList<string> OutputPropertyKeys => ContainerSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => PaintDocumentPlugin.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => [];
     public int GatheringPriority => 0;

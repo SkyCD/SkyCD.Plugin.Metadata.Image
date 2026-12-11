@@ -31,8 +31,6 @@ public sealed class ContainerImageTests
             "skycd.image.document.metadata", [".xcf", ".kra", ".ora", ".clip", ".afphoto", ".afdesign", ".afpub", ".aftemplate"]);
     }
 
-
-
     [Fact]
     public async Task PhotoshopReadsTheHeaderAndEmbeddedResource()
     {
@@ -287,6 +285,27 @@ public sealed class ContainerImageTests
     }
 
     [Fact]
+    public async Task RawCameraMeasurementsAreGatheredAsNumbers()
+    {
+        static MetadataFixtures.TiffEntry Rational(ushort tag, uint numerator, uint denominator)
+        {
+            var bytes = new byte[8];
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes, numerator);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), denominator);
+            return new MetadataFixtures.TiffEntry(tag, 5, 1, bytes);
+        }
+
+        var data = MetadataFixtures.TiffWithSubIfd(littleEndian: true, [],
+            [Rational(0x829D, 28, 10), Rational(0x829A, 1, 400), Rational(0x920A, 355, 10)]);
+
+        var fields = await Extract(new RawImagePlugin(), ".dng", data);
+
+        Assert.Equal(2.8, Assert.IsType<double>(fields[KnownPropertyKeys.Aperture]));
+        Assert.Equal(0.0025, Assert.IsType<double>(fields[KnownPropertyKeys.ExposureTime]));
+        Assert.Equal(35.5, Assert.IsType<double>(fields[KnownPropertyKeys.FocalLength]));
+    }
+
+    [Fact]
     public async Task TruncatedSourcesAndUnavailableArtifactsDoNotFailExtraction()
     {
         Assert.Empty(await Extract(new RawImagePlugin(), ".nef", [1, 2]));
@@ -394,7 +413,6 @@ public sealed class ContainerImageTests
         entry.Write(bytes);
     }
 
-
     private static async Task<Dictionary<string, object>> Extract(IMetadataGatherer capability, string extension, byte[] bytes)
     {
         using var stream = new MemoryStream(bytes, writable: false);
@@ -421,10 +439,6 @@ public sealed class ContainerImageTests
     {
         Assert.Equal(extensions, metadata.SupportedExtensions);
         Assert.Equal(extensions, preview.SupportedExtensions);
-        Assert.Equal(schema, metadata.OutputSchemaId);
-        Assert.Equal(3, metadata.OutputSchemaVersion);
-        Assert.Equal("skycd.image.container.preview", preview.OutputSchemaId);
-        Assert.Equal(3, preview.OutputSchemaVersion);
-        Assert.Contains(KnownPropertyKeys.Thumbnail, preview.OutputPropertyKeys);
+
     }
 }

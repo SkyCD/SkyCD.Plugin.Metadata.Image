@@ -28,7 +28,7 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string SourceId => OutputSchemaId;
+    public string SourceId => ImageSchema.PreviewSchemaId;
     public string DisplayName => "Image Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -38,10 +38,6 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
         Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
-    public string OutputSchemaId => ImageSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => ImageSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => ImageSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => ImageSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => ImageSchema.ContentTypes;
     public int GatheringPriority => 0;

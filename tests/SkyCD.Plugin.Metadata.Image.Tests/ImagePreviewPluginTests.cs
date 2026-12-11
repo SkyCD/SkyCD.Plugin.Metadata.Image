@@ -14,15 +14,13 @@ namespace SkyCD.Plugin.Metadata.Image.Tests;
 public class ImagePreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheDocumentedImageTypesWithAPreviewSchema()
+    public void Descriptor_ClaimsTheDocumentedImageTypes()
     {
         var descriptor = new ImagePreviewPlugin();
 
         Assert.Equal(ImageSchema.Extensions, descriptor.SupportedExtensions);
         Assert.Equal(ImageSchema.ContentTypes, descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.image.preview", descriptor.OutputSchemaId);
-        Assert.Equal(3, descriptor.OutputSchemaVersion);
-        Assert.Contains(KnownPropertyKeys.Thumbnail, descriptor.OutputPropertyKeys);
+
     }
 
     [Fact]
