@@ -437,8 +437,11 @@ public sealed class ContainerImageTests
     private static void AssertPair(IMetadataGatherer metadata, IMetadataGatherer preview,
         string schema, string[] extensions)
     {
-        Assert.Equal(extensions, metadata.SupportedExtensions);
-        Assert.Equal(extensions, preview.SupportedExtensions);
-
+        foreach (var extension in extensions)
+        {
+            using var input = new MetadataGatheringInput { FileName = "test" + extension };
+            Assert.True(metadata.IsSupported(input));
+            Assert.True(preview.IsSupported(input));
+        }
     }
 }
