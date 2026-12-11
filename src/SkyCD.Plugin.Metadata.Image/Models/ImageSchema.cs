@@ -1,3 +1,4 @@
+using System;
 using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
@@ -41,32 +42,37 @@ public static class ImageSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(KnownPropertyKeys.Width, "px"),
-        new MediaMetadataField(KnownPropertyKeys.Height, "px"),
-        new MediaMetadataField(KnownPropertyKeys.Format),
-        new MediaMetadataField(KnownPropertyKeys.HasAlpha),
-        new MediaMetadataField(KnownPropertyKeys.Orientation),
-        new MediaMetadataField(KnownPropertyKeys.RotationDegrees, "deg"),
-        new MediaMetadataField(KnownPropertyKeys.FrameCount),
-        new MediaMetadataField(KnownPropertyKeys.IsAnimated),
-        new MediaMetadataField(KnownPropertyKeys.CapturedAt),
-        new MediaMetadataField(KnownPropertyKeys.Tags),
-        new MediaMetadataField(KnownPropertyKeys.Comment),
-        new MediaMetadataField(KnownPropertyKeys.Rating)
-    ]);
+        KnownPropertyKeys.Width,
+        KnownPropertyKeys.Height,
+        KnownPropertyKeys.Format,
+        KnownPropertyKeys.HasAlpha,
+        KnownPropertyKeys.Orientation,
+        KnownPropertyKeys.RotationDegrees,
+        KnownPropertyKeys.FrameCount,
+        KnownPropertyKeys.IsAnimated,
+        KnownPropertyKeys.CapturedAt,
+        KnownPropertyKeys.Tags,
+        KnownPropertyKeys.Comment,
+        KnownPropertyKeys.Rating
+    ], new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [KnownPropertyKeys.Width] = "px",
+        [KnownPropertyKeys.Height] = "px",
+        [KnownPropertyKeys.RotationDegrees] = "deg"
+    });
 
     /// <summary>
     /// The preview image published through the properties dictionary.
     /// </summary>
     public static MediaMetadataSchema Preview { get; } =
-        new(PreviewSchemaId, PreviewSchemaVersion, [new(KnownPropertyKeys.Thumbnail)]);
+        new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 
     /// <summary>Same fields as the metadata schema, published for containers whose pixels are not decoded.</summary>
     public static MediaMetadataSchema ContainerTags { get; } =
         new(ContainerTagsSchemaId, ContainerTagsSchemaVersion,
         [
-            new MediaMetadataField(KnownPropertyKeys.Tags),
-            new MediaMetadataField(KnownPropertyKeys.Comment),
-            new MediaMetadataField(KnownPropertyKeys.Rating)
+            KnownPropertyKeys.Tags,
+            KnownPropertyKeys.Comment,
+            KnownPropertyKeys.Rating
         ]);
 }

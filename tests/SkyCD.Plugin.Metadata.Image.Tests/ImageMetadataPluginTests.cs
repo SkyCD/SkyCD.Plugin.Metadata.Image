@@ -22,7 +22,7 @@ public class ImageMetadataPluginTests
         Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.image.metadata", descriptor.Schema.Id);
         Assert.Equal(4, descriptor.Schema.Version);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == MetadataPropertyNames.Tags);
+        Assert.Contains(MetadataPropertyNames.Tags, descriptor.Schema.PropertyKeys);
         Assert.Contains(descriptor.Extensions, extension => extension == ".jpg");
         Assert.Contains(descriptor.Extensions, extension => extension == ".png");
         Assert.Contains(descriptor.Extensions, extension => extension == ".webp");
@@ -236,7 +236,7 @@ public class ImageMetadataPluginTests
 
         Assert.NotEmpty(result);
         foreach (var key in result.Keys)
-            Assert.Contains(schema.Fields, field => field.Key == key);
+            Assert.Contains(key, schema.PropertyKeys);
     }
 
     [Fact]

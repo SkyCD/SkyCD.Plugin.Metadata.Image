@@ -425,6 +425,6 @@ public sealed class ContainerImageTests
         Assert.Equal(3, metadata.FileDescriptor!.Schema.Version);
         Assert.Equal("skycd.image.container.preview", preview.FileDescriptor!.Schema.Id);
         Assert.Equal(3, preview.FileDescriptor!.Schema.Version);
-        Assert.Contains(preview.FileDescriptor!.Schema.Fields, field => field.Key == KnownPropertyKeys.Thumbnail);
+        Assert.Contains(KnownPropertyKeys.Thumbnail, preview.FileDescriptor!.Schema.PropertyKeys);
     }
 }

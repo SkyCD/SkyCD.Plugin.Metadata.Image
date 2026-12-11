@@ -22,7 +22,7 @@ public class ImagePreviewPluginTests
         Assert.Equal(ImageSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.image.preview", descriptor.Schema.Id);
         Assert.Equal(3, descriptor.Schema.Version);
-        Assert.Contains(descriptor.Schema.Fields, field => field.Key == KnownPropertyKeys.Thumbnail);
+        Assert.Contains(KnownPropertyKeys.Thumbnail, descriptor.Schema.PropertyKeys);
     }
 
     [Fact]
