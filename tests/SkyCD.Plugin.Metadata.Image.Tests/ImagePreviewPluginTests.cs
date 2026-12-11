@@ -18,8 +18,8 @@ public class ImagePreviewPluginTests
     {
         var descriptor = new ImagePreviewPlugin();
 
-        Assert.Equal(ImageSchema.Extensions, descriptor.FileExtensions);
-        Assert.Equal(ImageSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal(ImageSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(ImageSchema.ContentTypes, descriptor.SupportedContentTypes);
         Assert.Equal("skycd.image.preview", descriptor.OutputSchemaId);
         Assert.Equal(3, descriptor.OutputSchemaVersion);
         Assert.Contains(KnownPropertyKeys.Thumbnail, descriptor.OutputPropertyKeys);

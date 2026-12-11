@@ -198,11 +198,11 @@ public sealed class ContainerTagsPluginTests
     {
         var descriptor = new ContainerTagsPlugin();
 
-        Assert.Equal([".tif", ".tiff"], descriptor.FileExtensions);
-        Assert.Equal(["image/tiff"], descriptor.FileContentTypes);
-        Assert.DoesNotContain(".jpg", descriptor.FileExtensions);
-        Assert.DoesNotContain(".png", descriptor.FileExtensions);
-        Assert.DoesNotContain(".xmp", descriptor.FileExtensions);
+        Assert.Equal([".tif", ".tiff"], descriptor.SupportedExtensions);
+        Assert.Equal(["image/tiff"], descriptor.SupportedContentTypes);
+        Assert.DoesNotContain(".jpg", descriptor.SupportedExtensions);
+        Assert.DoesNotContain(".png", descriptor.SupportedExtensions);
+        Assert.DoesNotContain(".xmp", descriptor.SupportedExtensions);
         Assert.Equal(ImageSchema.ContainerTagsSchemaId, descriptor.OutputSchemaId);
         Assert.Contains(MetadataPropertyNames.Tags, descriptor.OutputPropertyKeys);
         Assert.Contains(KnownPropertyKeys.Rating, descriptor.OutputPropertyKeys);

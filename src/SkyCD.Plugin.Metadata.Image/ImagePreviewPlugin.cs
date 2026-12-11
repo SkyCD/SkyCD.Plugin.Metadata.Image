@@ -42,10 +42,10 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
     public int OutputSchemaVersion => ImageSchema.PreviewSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => ImageSchema.PreviewPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => ImageSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => ImageSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => ImageSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => ImageSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

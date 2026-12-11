@@ -18,15 +18,15 @@ public class ImageMetadataPluginTests
     {
         var descriptor = new ImageMetadataPlugin();
 
-        Assert.Equal(ImageSchema.Extensions, descriptor.FileExtensions);
-        Assert.Equal(ImageSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal(ImageSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(ImageSchema.ContentTypes, descriptor.SupportedContentTypes);
         Assert.Equal("skycd.image.metadata", descriptor.OutputSchemaId);
         Assert.Equal(4, descriptor.OutputSchemaVersion);
         Assert.Contains(MetadataPropertyNames.Tags, descriptor.OutputPropertyKeys);
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".jpg");
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".png");
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".webp");
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".gif");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".jpg");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".png");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".webp");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".gif");
     }
 
     [Fact]

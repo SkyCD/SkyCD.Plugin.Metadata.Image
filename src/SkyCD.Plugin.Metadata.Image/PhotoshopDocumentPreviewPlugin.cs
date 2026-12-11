@@ -25,10 +25,10 @@ public sealed class PhotoshopDocumentPreviewPlugin : IMetadataGatherer
     public int OutputSchemaVersion => 3;
     public IReadOnlyList<string> OutputPropertyKeys => ContainerSchema.PreviewPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => PhotoshopDocumentPlugin.Extensions;
-    public IReadOnlyList<string> FileContentTypes => [];
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => PhotoshopDocumentPlugin.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => [];
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken) =>

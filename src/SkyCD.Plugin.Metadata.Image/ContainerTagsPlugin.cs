@@ -36,10 +36,10 @@ public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
     public int OutputSchemaVersion => ImageSchema.ContainerTagsSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => ImageSchema.ContainerTagsPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => ImageSchema.ContainerExtensions;
-    public IReadOnlyList<string> FileContentTypes => ImageSchema.ContainerContentTypes;
-    public int FilePriority => ProviderPriority;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => ImageSchema.ContainerExtensions;
+    public IReadOnlyList<string> SupportedContentTypes => ImageSchema.ContainerContentTypes;
+    public int GatheringPriority => ProviderPriority;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

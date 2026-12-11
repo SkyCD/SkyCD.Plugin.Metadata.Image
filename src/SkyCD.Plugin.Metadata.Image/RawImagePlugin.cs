@@ -25,10 +25,10 @@ public sealed class RawImagePlugin : XmpMetadataConsumer, IMetadataGatherer
     public int OutputSchemaVersion => 3;
     public IReadOnlyList<string> OutputPropertyKeys => ContainerSchema.RawPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => ContainerSchema.RawUnits;
-    public IReadOnlyList<string> FileExtensions => Extensions;
-    public IReadOnlyList<string> FileContentTypes => [];
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => [];
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     internal static readonly string[] Extensions = [".3fr", ".arw", ".cr2", ".crw", ".crx", ".dng", ".gpr", ".kdc", ".nef", ".orf", ".pef", ".raf", ".rw2", ".rwl", ".srw"];
 
