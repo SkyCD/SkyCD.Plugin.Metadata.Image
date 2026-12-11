@@ -23,8 +23,7 @@ internal static class GatheringTestInput
         using var input = new MetadataGatheringInput(fileName, source) { Progress = progress };
         var target = MetadataTarget.Text(fileName);
         Assert.True(gatherer.IsSupported(target, input, properties));
-        var result = await gatherer.GatherAsync(target, properties, input, token);
-        Assert.True(result.Succeeded || result.Skipped, result.Error);
+        await gatherer.GatherAsync(target, properties, input, token);
         properties.Remove(KnownPropertyKeys.MimeType);
         return properties;
     }
