@@ -32,9 +32,9 @@ public sealed class PackagedSvgzTests
 
         var svgPreview = await Read(".svg", svg);
         var svgzPreview = await Read(".svgz", svgz);
-        Assert.Equal(svgPreview.Data.ToArray(), svgzPreview.Data.ToArray());
+        Assert.Equal(svgPreview, svgzPreview);
 
-        async Task<MediaPreviewArtifact> Read(string extension, byte[] input)
+        async Task<byte[]> Read(string extension, byte[] input)
         {
             using var source = new MemoryStream(input, writable: false);
             var result = await GatheringTestInput.GatherAsync(metadata, extension, source, "image/svg+xml");
@@ -44,9 +44,9 @@ public sealed class PackagedSvgzTests
 
             source.Position = 0;
             var properties = await GatheringTestInput.GatherAsync(preview, extension, source, "image/svg+xml");
-            var artifact = Assert.IsType<MediaPreviewArtifact>(properties[KnownPropertyKeys.Thumbnail]);
-            Assert.Equal("image/jpeg", artifact.ContentType);
-            Assert.Equal((320, 180), ImageFixtures.Dimensions(artifact.Data));
+            var artifact = Assert.IsType<byte[]>(properties[KnownPropertyKeys.Thumbnail]);
+
+            Assert.Equal((320, 180), ImageFixtures.Dimensions(artifact));
             return artifact;
         }
     }

@@ -39,7 +39,7 @@ internal static class PhotoshopDocumentReader
         return values;
     }
 
-    public static async Task<MediaPreviewArtifact?> ReadPreview(Input input)
+    public static async Task<byte[]?> ReadPreview(Input input)
     {
         var data = await input.Prefix(ScanBytes).ConfigureAwait(false);
         if (!ValidHeader(data, input.Extension))

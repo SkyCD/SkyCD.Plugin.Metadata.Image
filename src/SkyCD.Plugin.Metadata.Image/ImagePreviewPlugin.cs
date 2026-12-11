@@ -56,7 +56,7 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
             data, probe, options.MaxThumbnailDimension, options.JpegQuality, cancellationToken);
         input.Progress?.Report(new MediaProgress(1));
 
-        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data);
+        properties[KnownPropertyKeys.Thumbnail] = thumbnail.Data;
         return MetadataGatheringResult.Success(SourceId);
     }
 }

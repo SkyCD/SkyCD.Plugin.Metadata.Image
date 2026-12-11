@@ -12,10 +12,10 @@ internal static class EmbeddedPreviewReader
     private static ReadOnlySpan<byte> JpegStart => [0xff, 0xd8, 0xff];
     private static ReadOnlySpan<byte> PngStart => [137, 80, 78, 71, 13, 10, 26, 10];
 
-    public static MediaPreviewArtifact? Jpeg(byte[] data, CancellationToken token, int orientation) =>
+    public static byte[]? Jpeg(byte[] data, CancellationToken token, int orientation) =>
         Thumbnail(Scan(data, JpegStart, SKEncodedImageFormat.Jpeg, token), token, orientation);
 
-    public static MediaPreviewArtifact? Png(byte[] data, CancellationToken token) =>
+    public static byte[]? Png(byte[] data, CancellationToken token) =>
         Thumbnail(FindPng(data, token), token);
 
     internal static byte[]? FindPng(byte[] data, CancellationToken token) => Scan(data, PngStart, SKEncodedImageFormat.Png, token);

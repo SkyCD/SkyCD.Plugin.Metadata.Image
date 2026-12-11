@@ -36,7 +36,7 @@ internal static class NativeImageReader
         }
     }
 
-    public static MediaPreviewArtifact? Composite(byte[]? data, MagickFormat format, Input input)
+    public static byte[]? Composite(byte[]? data, MagickFormat format, Input input)
     {
         if (data is null || format is not (MagickFormat.Psd or MagickFormat.Psb or MagickFormat.Xcf
             or MagickFormat.Wmf or MagickFormat.Emf) || !CanRead(format))
@@ -57,7 +57,7 @@ internal static class NativeImageReader
         return Thumbnail(image.ToByteArray(MagickFormat.Png), input.Token);
     }
 
-    public static MediaPreviewArtifact? RawThumbnail(byte[]? data, Input input, int orientation)
+    public static byte[]? RawThumbnail(byte[]? data, Input input, int orientation)
     {
         if (data is null || !CanRead(MagickFormat.Dng))
         {

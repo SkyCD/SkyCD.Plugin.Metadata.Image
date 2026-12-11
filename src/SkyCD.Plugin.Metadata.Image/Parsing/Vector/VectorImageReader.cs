@@ -69,7 +69,7 @@ internal static class VectorImageReader
         return values;
     }
 
-    public static async Task<MediaPreviewArtifact?> ReadPreview(Input input)
+    public static async Task<byte[]?> ReadPreview(Input input)
     {
         if (input.Extension is "svg" or "svgz")
         {
@@ -136,7 +136,7 @@ internal static class VectorImageReader
         return values;
     }
 
-    private static MediaPreviewArtifact? RenderSvg(XElement? root, Input input)
+    private static byte[]? RenderSvg(XElement? root, Input input)
     {
         if (root is null)
         {
@@ -266,7 +266,7 @@ internal static class VectorImageReader
         return values;
     }
 
-    private static MediaPreviewArtifact? RenderPdf(byte[] data, Input input)
+    private static byte[]? RenderPdf(byte[] data, Input input)
     {
         using var document = PdfDocument.Open(data);
         if (document.NumberOfPages == 0)

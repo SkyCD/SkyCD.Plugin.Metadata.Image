@@ -45,7 +45,7 @@ internal static class RawImageReader
         return values;
     }
 
-    public static async Task<MediaPreviewArtifact?> ReadPreview(Input input)
+    public static async Task<byte[]?> ReadPreview(Input input)
     {
         var data = await input.Prefix(ScanBytes).ConfigureAwait(false);
         var header = data[..Math.Min(data.Length, HeaderBytes)];

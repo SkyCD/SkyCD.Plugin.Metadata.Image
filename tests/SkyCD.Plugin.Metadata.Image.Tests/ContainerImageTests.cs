@@ -116,7 +116,7 @@ public sealed class ContainerImageTests
         Assert.Equal("Example artist", Assert.IsType<string>(metadata[KnownPropertyKeys.Author]));
         Assert.Equal(80L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         var artifact = Assert.Single(await Preview(new VectorImagePreviewPlugin(), ".ai", bytes));
-        Assert.Equal((80, 40), ImageFixtures.Dimensions(artifact.Data));
+        Assert.Equal((80, 40), ImageFixtures.Dimensions(artifact));
     }
 
     [Theory]
@@ -232,8 +232,8 @@ public sealed class ContainerImageTests
         else
         {
             var artifact = Assert.Single(preview);
-            Assert.InRange(artifact.Data.Length, 1, 4 * 1024 * 1024);
-            var (width, height) = ImageFixtures.Dimensions(artifact.Data);
+            Assert.InRange(artifact.Length, 1, 4 * 1024 * 1024);
+            var (width, height) = ImageFixtures.Dimensions(artifact);
             Assert.InRange(Math.Max(width, height), 1, 512);
         }
     }
@@ -419,19 +419,19 @@ public sealed class ContainerImageTests
         return await GatheringTestInput.GatherAsync(capability, extension, stream);
     }
 
-    private static async Task<MediaPreviewArtifact[]> Preview(IMetadataGatherer capability, string extension, byte[] bytes)
+    private static async Task<byte[][]> Preview(IMetadataGatherer capability, string extension, byte[] bytes)
     {
         var properties = await Extract(capability, extension, bytes);
         return properties.TryGetValue(KnownPropertyKeys.Thumbnail, out var image)
-            ? [Assert.IsType<MediaPreviewArtifact>(image)]
+            ? [Assert.IsType<byte[]>(image)]
             : [];
     }
 
-    private static void AssertPreview(MediaPreviewArtifact artifact, string mimeType, int width, int height)
+    private static void AssertPreview(byte[] artifact, string mimeType, int width, int height)
     {
-        Assert.Equal(mimeType, artifact.ContentType);
-        Assert.InRange(artifact.Data.Length, 1, 4 * 1024 * 1024);
-        Assert.Equal((width, height), ImageFixtures.Dimensions(artifact.Data.ToArray()));
+
+        Assert.InRange(artifact.Length, 1, 4 * 1024 * 1024);
+        Assert.Equal((width, height), ImageFixtures.Dimensions(artifact));
     }
 
     private static void AssertPair(IMetadataGatherer metadata, IMetadataGatherer preview,
