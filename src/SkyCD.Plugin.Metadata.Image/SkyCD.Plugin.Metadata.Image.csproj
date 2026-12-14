@@ -12,7 +12,7 @@
     </ItemGroup>
     <ItemGroup>
         <!-- MIT: decoding, orientation-aware scaling and thumbnail encoding. -->
-        <PackageReference Include="SkyCD.Plugin.Imaging" Version="0.1.0" />
+        <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0" />
         <PackageReference Include="SkiaSharp" Version="3.119.4"/>
     </ItemGroup>
     <ItemGroup>

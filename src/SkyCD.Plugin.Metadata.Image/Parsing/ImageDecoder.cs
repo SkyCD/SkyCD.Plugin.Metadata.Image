@@ -3,7 +3,7 @@ using System.Threading;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.Plugin.Imaging;
+using SkyCD.Media.Imaging;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing;
 
