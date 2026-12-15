@@ -34,6 +34,8 @@ jobs:
       - uses: SkyCD/marketplace-feed-action@main
         with:
           display-name: Image Preview and Metadata
+          min-host-version: '3.0.3'
+          min-host-version-since: '0.1.6'
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
@@ -50,5 +52,3 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
-      min-host-version: '3.0.3'
-      min-host-version-since: '0.1.6'
