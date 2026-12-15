@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Properties;
 using System;
@@ -29,7 +30,7 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
 
     private readonly ImagePluginOptions options;
 
-    public ImageMetadataPlugin(ITranslationRegistry registry, ImagePluginOptions? options = null)
+    public ImageMetadataPlugin(ITranslationService registry, ImagePluginOptions? options = null)
     {
         this.options = options ?? ImagePluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);
