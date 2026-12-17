@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -122,12 +123,7 @@ internal static class VectorImageReader
         if (rdf is not null && xmpReader?.ReadPacket(
             Encoding.UTF8.GetBytes(rdf.ToString(SaveOptions.DisableFormatting))) is { } xmp)
         {
-            values.AddEmbedded(new EmbeddedMetadata(
-            [
-                (KnownPropertyKeys.Tags, string.Join("; ", xmp.Keywords)),
-                (KnownPropertyKeys.Comment, xmp.Comment ?? comment),
-                (KnownPropertyKeys.Rating, EmbeddedMetadataReader.ToStars(xmp.Rating))
-            ], null));
+            values.AddEmbedded(SvgXmp(xmp, comment));
         }
         else
         {
@@ -135,6 +131,21 @@ internal static class VectorImageReader
         }
         return values;
     }
+
+    // The installed package probe supplies the SDK assembly separately, so expanded members
+    // must only be resolved when an XMP packet is actually present.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static EmbeddedMetadata SvgXmp(XmpPacketMetadata xmp, string? comment) => new(
+    [
+        (KnownPropertyKeys.Tags, string.Join("; ", xmp.Keywords)),
+        (KnownPropertyKeys.Comment, xmp.Comment ?? comment),
+        (KnownPropertyKeys.Rating, EmbeddedMetadataReader.ToStars(xmp.Rating)),
+        (KnownPropertyKeys.Title, xmp.Title),
+        (KnownPropertyKeys.Author, xmp.Creators.Count > 0 ? string.Join("; ", xmp.Creators) : null),
+        (KnownPropertyKeys.Rights, xmp.Rights),
+        (KnownPropertyKeys.CreationTime, xmp.CreatedAt?.ToString("O", CultureInfo.InvariantCulture)),
+        (KnownPropertyKeys.Software, xmp.CreatorTool)
+    ], xmp.CapturedAt);
 
     private static byte[]? RenderSvg(XElement? root, Input input)
     {

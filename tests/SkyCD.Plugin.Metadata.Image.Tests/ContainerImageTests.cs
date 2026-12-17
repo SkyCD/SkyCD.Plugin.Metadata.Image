@@ -102,6 +102,40 @@ public sealed class ContainerImageTests
     }
 
     [Fact]
+    public async Task SvgXmp_ProvidesDescriptiveFieldsAndCaptureDate()
+    {
+        var capturedAt = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.FromHours(2));
+        var reader = new StaticXmpReader(new XmpPacketMetadata([], "Description from XMP", 4)
+        {
+            Title = "Vector poster",
+            Creators = ["Ada Lovelace", "Grace Hopper"],
+            Rights = "CC BY",
+            CapturedAt = capturedAt,
+            CreatedAt = new DateTimeOffset(2024, 5, 1, 8, 0, 0, TimeSpan.FromHours(2)),
+            CreatorTool = "Inkscape"
+        });
+        var svg = """
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="16">
+              <metadata xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+                  <rdf:Description rdf:about=""/>
+                </rdf:RDF>
+              </metadata>
+            </svg>
+            """u8.ToArray();
+        var plugin = XmpTestServices.WithReader(new VectorImagePlugin(), reader);
+
+        var metadata = await Extract(plugin, ".svg", svg);
+
+        Assert.Equal("Vector poster", Assert.IsType<string>(metadata[KnownPropertyKeys.Title]));
+        Assert.Equal("Ada Lovelace; Grace Hopper", Assert.IsType<string>(metadata[KnownPropertyKeys.Author]));
+        Assert.Equal("CC BY", Assert.IsType<string>(metadata[KnownPropertyKeys.Rights]));
+        Assert.Equal("Inkscape", Assert.IsType<string>(metadata[KnownPropertyKeys.Software]));
+        Assert.Equal(capturedAt, Assert.IsType<DateTimeOffset>(metadata[KnownPropertyKeys.CapturedAt]));
+        Assert.Equal("2024-05-01T08:00:00.0000000+02:00", Assert.IsType<string>(metadata[KnownPropertyKeys.CreationTime]));
+    }
+
+    [Fact]
     public async Task PdfBasedIllustratorUsesPdfPropertiesAndRendersTheFirstPage()
     {
         using var pdf = new UglyToad.PdfPig.Writer.PdfDocumentBuilder();

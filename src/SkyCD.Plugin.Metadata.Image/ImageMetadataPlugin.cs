@@ -67,11 +67,6 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
         properties[KnownPropertyKeys.FrameCount] = (long)probe.FrameCount;
         properties[KnownPropertyKeys.IsAnimated] = probe.IsAnimated;
 
-        if (embedded.CapturedAt is { } timestamp)
-        {
-            properties[KnownPropertyKeys.CapturedAt] = timestamp;
-        }
-
         embedded.WriteProperties(properties);
 
         return MetadataGatheringResult.Success(SourceId);

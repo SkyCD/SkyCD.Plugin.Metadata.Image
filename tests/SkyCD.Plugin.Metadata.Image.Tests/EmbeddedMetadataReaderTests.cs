@@ -3,6 +3,7 @@ using SkyCD.SDK.Properties;
 using System;
 using System.Text;
 using SkyCD.Plugin.Metadata.Image.Parsing;
+using SkyCD.SDK.Capabilities.Media;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
@@ -105,6 +106,49 @@ public sealed class EmbeddedMetadataReaderTests
             MetadataFixtures.Short(0x4749, 50, littleEndian: true));
 
         Assert.Equal(3L, Assert.Single(Values(EmbeddedMetadataReader.Read(data, XmpTestServices.Reader), KnownPropertyKeys.Rating)));
+    }
+
+    [Fact]
+    public void XmpDescriptiveFields_ArePublishedWithCreatedAtAndCaptureDateFallback()
+    {
+        var capturedAt = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.FromHours(2));
+        var createdAt = new DateTimeOffset(2024, 5, 1, 8, 0, 0, TimeSpan.FromHours(2));
+        var reader = new StaticXmpReader(new XmpPacketMetadata([], null, null)
+        {
+            Title = "Harbour at dusk",
+            Creators = ["Ada Lovelace", "Grace Hopper"],
+            Rights = "© 2024 Ada",
+            CapturedAt = capturedAt,
+            CreatedAt = createdAt,
+            CreatorTool = "Darktable"
+        });
+        var data = MetadataFixtures.Tiff(littleEndian: true,
+            MetadataFixtures.Raw(0x02BC, Encoding.UTF8.GetBytes(MetadataFixtures.Xmp())));
+
+        var metadata = EmbeddedMetadataReader.Read(data, reader);
+
+        Assert.Equal("Harbour at dusk", Assert.Single(Values(metadata, KnownPropertyKeys.Title)));
+        Assert.Equal("Ada Lovelace; Grace Hopper", Assert.Single(Values(metadata, KnownPropertyKeys.Author)));
+        Assert.Equal("© 2024 Ada", Assert.Single(Values(metadata, KnownPropertyKeys.Rights)));
+        Assert.Equal(createdAt.ToString("O"), Assert.Single(Values(metadata, KnownPropertyKeys.CreationTime)));
+        Assert.Equal("Darktable", Assert.Single(Values(metadata, KnownPropertyKeys.Software)));
+        Assert.Equal(capturedAt, metadata.CapturedAt);
+    }
+
+    [Fact]
+    public void ExifCaptureDate_BeatsXmpCapturedAt()
+    {
+        var reader = new StaticXmpReader(new XmpPacketMetadata([], null, null)
+        {
+            CapturedAt = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.FromHours(2))
+        });
+        var data = MetadataFixtures.TiffWithSubIfd(littleEndian: true,
+            [MetadataFixtures.Raw(0x02BC, Encoding.UTF8.GetBytes(MetadataFixtures.Xmp()))],
+            [MetadataFixtures.Ascii(0x9003, "2021:06:05 18:30:00")]);
+
+        var metadata = EmbeddedMetadataReader.Read(data, reader);
+
+        Assert.Equal(new DateTimeOffset(2021, 6, 5, 18, 30, 0, TimeSpan.Zero), metadata.CapturedAt);
     }
 
     private static object?[] Values(EmbeddedMetadata metadata, string key) =>

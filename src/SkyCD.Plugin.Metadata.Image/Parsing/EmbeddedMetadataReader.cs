@@ -24,6 +24,11 @@ internal readonly record struct EmbeddedMetadata(IReadOnlyList<(string Key, obje
 
     public void WriteProperties(IDictionary<string, object> properties)
     {
+        if (CapturedAt is { } capturedAt)
+        {
+            properties[KnownPropertyKeys.CapturedAt] = capturedAt;
+        }
+
         foreach (var (key, value) in Candidates)
         {
             if (value is not null && (value is not string text || !string.IsNullOrWhiteSpace(text)))
@@ -36,7 +41,7 @@ internal readonly record struct EmbeddedMetadata(IReadOnlyList<(string Key, obje
 
 /// <summary>
 /// Reads the portable tag carriers of JPEG, PNG, WebP, GIF and TIFF containers through MetadataExtractor
-/// and maps its directories onto the catalog's own tag, comment, rating and capture-date values.
+/// and maps its directories onto the catalog's tag, comment, rating, descriptive XMP and capture-date values.
 /// </summary>
 /// <remarks>
 /// Geometry is never taken from here; Skia already reported it. Readers are applied from the most explicit
@@ -68,20 +73,19 @@ internal static class EmbeddedMetadataReader
         }
 
         var tags = new List<(string Key, object? Value)>();
-        if (xmpReader is not null)
-        {
-            ApplyXmp(directories, tags, xmpReader);
-        }
+        var xmpCapturedAt = xmpReader is null ? null : ApplyXmp(directories, tags, xmpReader);
         ApplyIptc(directories, tags);
         ApplyExif(directories, tags);
         ApplyPngText(directories, tags);
         ApplyJpegComments(directories, tags);
 
-        return new EmbeddedMetadata(tags, ReadCapturedAt(directories));
+        return new EmbeddedMetadata(tags, ReadCapturedAt(directories) ?? xmpCapturedAt);
     }
 
-    private static void ApplyXmp(IReadOnlyList<MetadataDirectory> directories, List<(string Key, object? Value)> scan, IXmpPacketReader xmpReader)
+    private static DateTimeOffset? ApplyXmp(IReadOnlyList<MetadataDirectory> directories,
+        List<(string Key, object? Value)> scan, IXmpPacketReader xmpReader)
     {
+        DateTimeOffset? capturedAt = null;
         foreach (var directory in directories)
         {
             if (directory is not XmpDirectory { XmpMeta: { } packet })
@@ -105,6 +109,7 @@ internal static class EmbeddedMetadataReader
                 continue;
             }
 
+            capturedAt ??= metadata.CapturedAt;
             scan.Add((KnownPropertyKeys.Tags, string.Join("; ", metadata.Keywords)));
 
             if (metadata.Comment is not null)
@@ -113,7 +118,34 @@ internal static class EmbeddedMetadataReader
             }
 
             scan.Add((KnownPropertyKeys.Rating, ToStars(metadata.Rating)));
+
+            if (metadata.Title is not null)
+            {
+                scan.Add((KnownPropertyKeys.Title, metadata.Title));
+            }
+
+            if (metadata.Creators.Count > 0)
+            {
+                scan.Add((KnownPropertyKeys.Author, string.Join("; ", metadata.Creators)));
+            }
+
+            if (metadata.Rights is not null)
+            {
+                scan.Add((KnownPropertyKeys.Rights, metadata.Rights));
+            }
+
+            if (metadata.CreatedAt is { } createdAt)
+            {
+                scan.Add((KnownPropertyKeys.CreationTime, createdAt.ToString("O", CultureInfo.InvariantCulture)));
+            }
+
+            if (metadata.CreatorTool is not null)
+            {
+                scan.Add((KnownPropertyKeys.Software, metadata.CreatorTool));
+            }
         }
+
+        return capturedAt;
     }
 
     private static void ApplyIptc(IReadOnlyList<MetadataDirectory> directories, List<(string Key, object? Value)> scan)

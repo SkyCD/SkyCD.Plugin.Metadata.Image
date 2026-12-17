@@ -206,10 +206,36 @@ public sealed class ContainerTagsPluginTests
 
     }
 
-    private static async Task<Dictionary<string, object>> ExtractAsync(byte[] data, string extension)
+    [Fact]
+    public async Task TiffXmpDescriptiveFields_ArePublishedIncludingCaptureDate()
+    {
+        var capturedAt = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.FromHours(2));
+        var reader = new StaticXmpReader(new XmpPacketMetadata([], null, null)
+        {
+            Title = "Scanned aerial photo",
+            Creators = ["Ada Lovelace"],
+            Rights = "Public domain",
+            CapturedAt = capturedAt,
+            CreatorTool = "SilverFast"
+        });
+        var data = MetadataFixtures.Tiff(littleEndian: true,
+            MetadataFixtures.Raw(0x02BC, Encoding.UTF8.GetBytes(MetadataFixtures.Xmp())));
+
+        var values = await ExtractAsync(data, ".tif", reader);
+
+        Assert.Equal("Scanned aerial photo", Text(values, KnownPropertyKeys.Title));
+        Assert.Equal("Ada Lovelace", Text(values, KnownPropertyKeys.Author));
+        Assert.Equal("Public domain", Text(values, KnownPropertyKeys.Rights));
+        Assert.Equal("SilverFast", Text(values, KnownPropertyKeys.Software));
+        Assert.Equal(capturedAt, Assert.IsType<DateTimeOffset>(values[KnownPropertyKeys.CapturedAt]));
+    }
+
+    private static async Task<Dictionary<string, object>> ExtractAsync(byte[] data, string extension,
+        IXmpPacketReader? reader = null)
     {
         using var source = new MeteredImageStream(data);
-        return await GatheringTestInput.GatherAsync(XmpTestServices.WithReader(new ContainerTagsPlugin()), extension, source);
+        var plugin = XmpTestServices.WithReader(new ContainerTagsPlugin(), reader ?? XmpTestServices.Reader);
+        return await GatheringTestInput.GatherAsync(plugin, extension, source);
     }
 
     private static string? Text(IReadOnlyDictionary<string, object> values, string key) =>
