@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
+using SkyCD.Plugin.Metadata.Image.Parsing;
 using Xunit;
 using SkyCD.Plugin.Metadata.Image.Models;
 
@@ -25,6 +26,92 @@ public class ImageMetadataPluginTests
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".png");
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".webp");
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".gif");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".bmp");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".ico");
+    }
+
+    [Fact]
+    public void Descriptor_ClaimsModernFormatsOnlyWhenRuntimeCodecSupportsThem()
+    {
+        var descriptor = new ImageMetadataPlugin(new RecordingTranslationService());
+
+        Assert.Equal(NativeImageReader.CanReadHeif, descriptor.SupportedExtensions.Contains(".heic"));
+        Assert.Equal(NativeImageReader.CanReadHeif, descriptor.SupportedExtensions.Contains(".heif"));
+        Assert.Equal(NativeImageReader.CanReadHeif, descriptor.SupportedContentTypes.Contains("image/heic"));
+        Assert.Equal(NativeImageReader.CanReadHeif, descriptor.SupportedContentTypes.Contains("image/heif"));
+        Assert.Equal(NativeImageReader.CanReadAvif, descriptor.SupportedExtensions.Contains(".avif"));
+        Assert.Equal(NativeImageReader.CanReadAvif, descriptor.SupportedContentTypes.Contains("image/avif"));
+    }
+
+    [Fact]
+    public async Task Bmp_ReportsDimensionsFormatAndSingleFrame()
+    {
+        var result = await ExtractAsync(ImageFixtures.Bmp(24, 16), ".bmp", "image/bmp");
+
+        Assert.Equal(24L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(16L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("bmp", Text(result, KnownPropertyKeys.Format));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
+    }
+
+    [Fact]
+    public async Task Ico_ReportsDimensionsAndFormat()
+    {
+        var result = await ExtractAsync(ImageFixtures.Ico(24, 16), ".ico", "image/vnd.microsoft.icon");
+
+        Assert.Equal(24L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(16L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("ico", Text(result, KnownPropertyKeys.Format));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
+    }
+
+    [Fact]
+    public async Task Avif_WhenRuntimeCodecSupportsIt_ReportsDimensionsAndFormat()
+    {
+        if (!NativeImageReader.CanReadAvif)
+        {
+            return;
+        }
+
+        var result = await ExtractAsync(ImageFixtures.Avif(24, 16), ".avif", "image/avif");
+
+        Assert.Equal(24L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(16L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("avif", Text(result, KnownPropertyKeys.Format));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
+    }
+
+    [Fact]
+    public async Task Heic_WhenRuntimeCodecSupportsIt_ReportsDimensionsAndHeifFormat()
+    {
+        if (!NativeImageReader.CanReadHeif)
+        {
+            return;
+        }
+
+        var result = await ExtractAsync(ImageFixtures.Heic(), ".heic", "image/heic");
+
+        Assert.Equal(8L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(8L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("heif", Text(result, KnownPropertyKeys.Format));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.FrameCount));
+    }
+
+    [Fact]
+    public async Task TruncatedModernContainer_IsSkippedWhenUnclaimedOrFailsWithADecodeError()
+    {
+        var bytes = ImageFixtures.IsoMediaHeader("heic");
+        var plugin = XmpTestServices.WithReader(new ImageMetadataPlugin(new RecordingTranslationService()));
+
+        if (!NativeImageReader.CanReadHeif)
+        {
+            using var source = new MeteredImageStream(bytes);
+            Assert.Empty(await GatheringTestInput.GatherAsync(plugin, ".heic", source, "image/heic"));
+            return;
+        }
+
+        await Assert.ThrowsAnyAsync<ImageDecodeException>(
+            () => ExtractAsync(bytes, ".heic", "image/heic"));
     }
 
     [Fact]

@@ -25,7 +25,22 @@ internal static class ImageDecoder
 
     public static ImageProbeInfo Probe(byte[] data)
     {
-        using var codec = CreateCodec(data);
+        using var codec = TryCreateCodec(data);
+        if (codec is not null)
+        {
+            return Probe(codec);
+        }
+
+        if (NativeImageReader.CanReadModern(data))
+        {
+            return NativeImageReader.ProbeModern(data);
+        }
+
+        throw new ImageUnrecognizedContainerException();
+    }
+
+    private static ImageProbeInfo Probe(SKCodec codec)
+    {
         var info = codec.Info;
         if (info.Width <= 0 || info.Height <= 0)
         {
@@ -58,7 +73,18 @@ internal static class ImageDecoder
         int jpegQuality,
         CancellationToken cancellationToken)
     {
-        using var codec = CreateCodec(data);
+        using var codec = TryCreateCodec(data);
+        if (codec is null)
+        {
+            if (NativeImageReader.CanReadModern(data))
+            {
+                return NativeImageReader.RenderModernThumbnail(
+                    data, probe, maxDimension, jpegQuality, cancellationToken);
+            }
+
+            throw new ImageUnrecognizedContainerException();
+        }
+
         var decodeInfo = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var bitmap = SKBitmap.Decode(codec, decodeInfo)
                            ?? throw new ImagePixelDecodeException();
@@ -135,11 +161,10 @@ internal static class ImageDecoder
         };
     }
 
-    private static SKCodec CreateCodec(byte[] data)
+    private static SKCodec? TryCreateCodec(byte[] data)
     {
         using var buffer = SKData.CreateCopy(data);
-        return SKCodec.Create(buffer)
-               ?? throw new ImageUnrecognizedContainerException();
+        return SKCodec.Create(buffer);
     }
 
     private static SKMatrix Matrix(float scaleX, float skewX, float transX, float skewY, float scaleY, float transY)
