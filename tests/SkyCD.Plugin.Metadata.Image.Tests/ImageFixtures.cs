@@ -1,15 +1,18 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using ImageMagick;
 using SkiaSharp;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 
 /// <summary>
-/// Builds the image fixtures the tests need, in memory, so the suite carries no binary blobs and every
-/// fixture's exact properties are known to the test that asserts on them.
+/// Builds the image fixtures the tests need in memory, so every fixture's exact properties are known to the
+/// test that asserts on them. The tiny HEIC sample is embedded because the bundled decoder can read HEIC but
+/// cannot encode it.
 /// </summary>
 internal static class ImageFixtures
 {
@@ -58,6 +61,74 @@ internal static class ImageFixtures
         canvas.Clear(SKColors.DarkGreen);
         canvas.Flush();
         return Encode(bitmap, SKEncodedImageFormat.Webp, 90);
+    }
+
+    public static byte[] Bmp(int width, int height)
+    {
+        var stride = ((width * 3) + 3) & ~3;
+        var pixelBytes = stride * height;
+        var bytes = new byte[54 + pixelBytes];
+        bytes[0] = (byte)'B';
+        bytes[1] = (byte)'M';
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(2), bytes.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(10), 54);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(14), 40);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(18), width);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(22), height);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(26), 1);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(28), 24);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(34), pixelBytes);
+        for (var y = 0; y < height; y++)
+        {
+            var row = 54 + (y * stride);
+            for (var x = 0; x < width; x++)
+            {
+                bytes[row + (x * 3)] = 120;
+                bytes[row + (x * 3) + 1] = 80;
+                bytes[row + (x * 3) + 2] = 40;
+            }
+        }
+        return bytes;
+    }
+
+    public static byte[] Ico(int width, int height)
+    {
+        var png = OpaquePng(width, height);
+        var bytes = new byte[22 + png.Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(0), 0);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(2), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(4), 1);
+        bytes[6] = width == 256 ? (byte)0 : (byte)width;
+        bytes[7] = height == 256 ? (byte)0 : (byte)height;
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(10), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(12), 32);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(14), (uint)png.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(18), 22);
+        png.CopyTo(bytes, 22);
+        return bytes;
+    }
+
+    public static byte[] Avif(int width, int height)
+    {
+        using var image = new MagickImage(MagickColors.SteelBlue, (uint)width, (uint)height);
+        return image.ToByteArray(MagickFormat.Avif);
+    }
+
+    public static byte[] Heic() => Convert.FromBase64String(TinyHeicBase64);
+
+    private const string TinyHeicBase64 =
+        "AAAAHGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZgAAAaptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAACAAAAEGlkYXQAAAAAAAgACAAAADhpbG9jAQAAAERAAAIAAQAAAAAAAAHOAAEAAAAAAAAAMwACAAEAAAAAAAAAAQAAAAAAAAAIAAAAOGlpbmYAAAAAAAIAAAAVaW5mZQIAAAEAAQAAaHZjMQAAAAAVaW5mZQIAAAAAAgAAZ3JpZAAAAADVaXBycAAAALNpcGNvAAAAc2h2Y0MBA3AAAAAAAAAAAAAe8AD8/fj4AAAPAyAAAQAYQAEMAf//A3AAAAMAkAAAAwAAAwAeugJAIQABACdCAQEDcAAAAwCQAAADAAADAB6gIIEFluqumubAgAAAAwCAAAADAIQiAAEABkQBwXPBiQAAABRpc3BlAAAAAAAAAAgAAAAIAAAAFGlzcGUAAAAAAAAAQAAAAEAAAAAQcGl4aQAAAAADCAgIAAAAGmlwbWEAAAAAAAAAAgABAoEDAAICAoQAAAAaaXJlZgAAAAAAAAAOZGltZwACAAEAAQAAADttZGF0AAAALygBrxMhZGNA+BD3Z//sdgMHTW4/wTsenOyEdMDSIICbQEiTXVALFhCAh3alVtz4";
+
+    /// <summary>An ISOBMFF <c>ftyp</c> header with the given brand and no image payload.</summary>
+    public static byte[] IsoMediaHeader(string brand)
+    {
+        var bytes = new byte[24];
+        BinaryPrimitives.WriteUInt32BigEndian(bytes, 24);
+        Encoding.ASCII.GetBytes("ftyp").CopyTo(bytes, 4);
+        Encoding.ASCII.GetBytes(brand).CopyTo(bytes, 8);
+        Encoding.ASCII.GetBytes(brand).CopyTo(bytes, 16);
+        Encoding.ASCII.GetBytes("mif1").CopyTo(bytes, 20);
+        return bytes;
     }
 
     /// <summary>

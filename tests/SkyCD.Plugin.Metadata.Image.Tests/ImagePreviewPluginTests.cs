@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using SkiaSharp;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
+using SkyCD.Plugin.Metadata.Image.Parsing;
 using Xunit;
 using SkyCD.Plugin.Metadata.Image.Models;
 
@@ -125,6 +126,55 @@ public class ImagePreviewPluginTests
         var thumbnail = await RenderAsync(ImageFixtures.AnimatedGif(6, 4, frameCount: 4), ".gif", "image/gif", maxDimension: 256);
 
         Assert.Equal((6, 4), ImageFixtures.Dimensions(thumbnail));
+        Assert.True(thumbnail.Length > 0);
+    }
+
+    [Fact]
+    public async Task Bmp_IsScaledWithinTheThumbnailBound()
+    {
+        var thumbnail = await RenderAsync(ImageFixtures.Bmp(300, 200), ".bmp", "image/bmp", maxDimension: 64);
+
+        var (width, height) = ImageFixtures.Dimensions(thumbnail);
+        Assert.InRange(Math.Max(width, height), 1, 64);
+        Assert.True(width == 64 && height is >= 42 and <= 43, $"Unexpected thumbnail size {width}x{height}.");
+    }
+
+    [Fact]
+    public async Task Ico_IsRenderedAtItsSourceDimensions()
+    {
+        var thumbnail = await RenderAsync(ImageFixtures.Ico(24, 16), ".ico", "image/vnd.microsoft.icon", maxDimension: 256);
+
+        Assert.Equal((24, 16), ImageFixtures.Dimensions(thumbnail));
+        Assert.True(thumbnail.Length > 0);
+    }
+
+    [Fact]
+    public async Task Avif_WhenRuntimeCodecSupportsIt_IsRenderedWithinTheThumbnailBound()
+    {
+        if (!NativeImageReader.CanReadAvif)
+        {
+            return;
+        }
+
+        var thumbnail = await RenderAsync(
+            ImageFixtures.Avif(120, 80), ".avif", "image/avif", maxDimension: 64);
+
+        var (width, height) = ImageFixtures.Dimensions(thumbnail);
+        Assert.InRange(Math.Max(width, height), 1, 64);
+        Assert.True(width == 64 && height is >= 42 and <= 43, $"Unexpected thumbnail size {width}x{height}.");
+    }
+
+    [Fact]
+    public async Task Heic_WhenRuntimeCodecSupportsIt_IsRenderedAtItsSourceDimensions()
+    {
+        if (!NativeImageReader.CanReadHeif)
+        {
+            return;
+        }
+
+        var thumbnail = await RenderAsync(ImageFixtures.Heic(), ".heic", "image/heic", maxDimension: 256);
+
+        Assert.Equal((8, 8), ImageFixtures.Dimensions(thumbnail));
         Assert.True(thumbnail.Length > 0);
     }
 
