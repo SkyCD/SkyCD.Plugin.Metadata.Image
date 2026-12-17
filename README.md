@@ -65,6 +65,9 @@ TIFF files report their tags only (their pixel data is not decoded), and the art
 - Development setup: install the current .NET SDK (the version this repository pins is in `global.json`). The plugin builds from the published `SkyCD.SDK` package, so no SkyCD checkout is needed. Restore only requires access to the SkyCD GitHub Packages feed configured in `NuGet.Config`.
 - Build and test: `dotnet build src/SkyCD.Plugin.Metadata.Image/SkyCD.Plugin.Metadata.Image.csproj -c Release` and `dotnet test tests/SkyCD.Plugin.Metadata.Image.Tests/SkyCD.Plugin.Metadata.Image.Tests.csproj -c Release`.
 
-Image receives its embedded XMP reader from XMP Sidecar Metadata 0.1.3 through
-SkyCD's plugin service container. Install both plugins and enable Image. SkyCD
-prompts to enable the XMP provider if it is installed but disabled.
+Image receives its embedded XMP reader from XMP Sidecar Metadata through SkyCD's
+plugin service container. When it is available, XMP title, author, rights,
+creation/capture dates and creator tool stored inside images, TIFF-based
+containers and SVG files are recorded alongside their tags, caption and rating.
+Install both plugins and enable Image. SkyCD prompts to enable the XMP provider
+if it is installed but disabled.

@@ -126,8 +126,13 @@ internal static class VectorImageReader
             [
                 (KnownPropertyKeys.Tags, string.Join("; ", xmp.Keywords)),
                 (KnownPropertyKeys.Comment, xmp.Comment ?? comment),
-                (KnownPropertyKeys.Rating, EmbeddedMetadataReader.ToStars(xmp.Rating))
-            ], null));
+                (KnownPropertyKeys.Rating, EmbeddedMetadataReader.ToStars(xmp.Rating)),
+                (KnownPropertyKeys.Title, xmp.Title),
+                (KnownPropertyKeys.Author, xmp.Creators.Count > 0 ? string.Join("; ", xmp.Creators) : null),
+                (KnownPropertyKeys.Rights, xmp.Rights),
+                (KnownPropertyKeys.CreationTime, xmp.CreatedAt?.ToString("O", CultureInfo.InvariantCulture)),
+                (KnownPropertyKeys.Software, xmp.CreatorTool)
+            ], xmp.CapturedAt));
         }
         else
         {
