@@ -62,6 +62,14 @@ The plugin is also published to the SkyCD marketplace feed and to the SkyCD GitH
 
 TIFF files report their tags only (their pixel data is not decoded), and the art-file formats rely on a preview stored inside the document or produced by the bundled decoders. HEIF/HEIC and AVIF availability depends on the native decoder bundled for the current platform; when it is absent those files are skipped rather than failing. HEIC and HEIF containers are reported with the `heif` format value.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [Magick.NET-Q8-AnyCPU](third-party-licenses/Magick.NET-Q8-AnyCPU) (Apache-2.0)
+- [MetadataExtractor](third-party-licenses/MetadataExtractor) (Apache-2.0)
+- [PdfPig](third-party-licenses/PdfPig) (Apache-2.0)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.Metadata.Image/issues).
