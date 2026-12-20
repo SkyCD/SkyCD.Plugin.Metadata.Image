@@ -65,11 +65,11 @@
       },
       "SkyCD.Plugin.Metadata.Xmp": {
         "type": "Direct",
-        "requested": "[0.1.4, 0.1.4]",
-        "resolved": "0.1.4",
-        "contentHash": "Rnytt34xvMicVtZ6KN8NI5UHp3YpSTA9zube51VpctLNp954XsaUOV1QQlI9qJ7AM/mtcRv2Xx3sEQxMOqlD9A==",
+        "requested": "[0.1.6, 0.1.6]",
+        "resolved": "0.1.6",
+        "contentHash": "oSnuDlB9+eJb7ogJ83rn81hI5qPFfv6LCJ5LKDeAqPy/UMUwY6nRht6VV98kHkXvRzGETa8sLO88vHrVMIeljw==",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.45]",
+          "SkyCD.SDK": "[3.0.0-alpha.87]",
           "XmpCore": "6.1.10.1"
         }
       },

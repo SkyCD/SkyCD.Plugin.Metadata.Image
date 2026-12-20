@@ -5,6 +5,7 @@ using System.Text;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.SDK.Capabilities.Media;
 using Xunit;
+using XmpPacketMetadata = SkyCD.Plugin.Metadata.Xmp.Models.XmpPacketMetadata;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 
