@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
 using Xunit;
 using SkyCD.Plugin.Metadata.Image.Models;
+using IXmpPacketReader = SkyCD.Plugin.Metadata.Xmp.Parsing.IXmpPacketReader;
+using XmpPacketMetadata = SkyCD.Plugin.Metadata.Xmp.Models.XmpPacketMetadata;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 

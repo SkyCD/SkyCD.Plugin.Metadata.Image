@@ -10,6 +10,7 @@ using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.SDK.Capabilities.Media;
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;
 using static MetadataExtractor.Formats.Exif.ExifDirectoryBase;
+using IXmpPacketReader = SkyCD.Plugin.Metadata.Xmp.Parsing.IXmpPacketReader;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing.Raw;
 

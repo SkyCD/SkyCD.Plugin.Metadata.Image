@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -20,6 +19,8 @@ using SkyCD.SDK.Capabilities.Media;
 using Svg.Skia;
 using UglyToad.PdfPig;
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;
+using IXmpPacketReader = SkyCD.Plugin.Metadata.Xmp.Parsing.IXmpPacketReader;
+using XmpPacketMetadata = SkyCD.Plugin.Metadata.Xmp.Models.XmpPacketMetadata;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing.Vector;
 
@@ -132,9 +133,6 @@ internal static class VectorImageReader
         return values;
     }
 
-    // The installed package probe supplies the SDK assembly separately, so expanded members
-    // must only be resolved when an XMP packet is actually present.
-    [MethodImpl(MethodImplOptions.NoInlining)]
     private static EmbeddedMetadata SvgXmp(XmpPacketMetadata xmp, string? comment) => new(
     [
         (KnownPropertyKeys.Tags, string.Join("; ", xmp.Keywords)),

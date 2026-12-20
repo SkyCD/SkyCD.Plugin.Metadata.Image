@@ -12,6 +12,7 @@ using SkiaSharp;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.SDK.Capabilities.Media;
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;
+using IXmpPacketReader = SkyCD.Plugin.Metadata.Xmp.Parsing.IXmpPacketReader;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing.Photoshop;
 

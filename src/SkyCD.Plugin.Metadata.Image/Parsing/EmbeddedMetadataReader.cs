@@ -14,6 +14,7 @@ using XmpCore;
 using XmpCore.Options;
 using MetadataDirectory = MetadataExtractor.Directory;
 using MetadataPair = MetadataExtractor.KeyValuePair;
+using IXmpPacketReader = SkyCD.Plugin.Metadata.Xmp.Parsing.IXmpPacketReader;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing;
 
