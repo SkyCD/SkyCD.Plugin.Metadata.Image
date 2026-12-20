@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Provisioning;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -30,7 +31,8 @@ public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
 
     private readonly ImagePluginOptions options;
 
-    public ImageMetadataPlugin(ITranslationService registry, ImagePluginOptions? options = null)
+    public ImageMetadataPlugin(ITranslationService registry, IPluginServiceContainer services,
+        ImagePluginOptions? options = null) : base(services)
     {
         this.options = options ?? ImagePluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);

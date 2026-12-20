@@ -6,10 +6,11 @@ using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.Plugin.Metadata.Image.Parsing.Raw;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Provisioning;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class RawImagePlugin : XmpMetadataConsumer, IMetadataGatherer
+public sealed class RawImagePlugin(IPluginServiceContainer services) : XmpMetadataConsumer(services), IMetadataGatherer
 {
     public string SourceId => "skycd.image.raw.metadata";
     public string DisplayName => "Raw Image";

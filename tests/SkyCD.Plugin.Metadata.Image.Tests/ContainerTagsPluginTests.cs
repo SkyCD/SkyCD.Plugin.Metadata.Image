@@ -165,7 +165,7 @@ public sealed class ContainerTagsPluginTests
         tiff.CopyTo(data, filler.Length);
 
         using var source = new MeteredImageStream(data, budget: filler.Length);
-        var result = await GatheringTestInput.GatherAsync(new ContainerTagsPlugin(), ".tif", source);
+        var result = await GatheringTestInput.GatherAsync(new ContainerTagsPlugin(XmpTestServices.Empty), ".tif", source);
 
         Assert.Empty(result);
         Assert.Equal(filler.Length, source.ChargedBytes);
@@ -179,7 +179,7 @@ public sealed class ContainerTagsPluginTests
 
         using var source = new MeteredImageStream(MetadataFixtures.Tiff(littleEndian: true));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            GatheringTestInput.GatherAsync(new ContainerTagsPlugin(), ".tif", source, token: cancellation.Token));
+            GatheringTestInput.GatherAsync(new ContainerTagsPlugin(XmpTestServices.Empty), ".tif", source, token: cancellation.Token));
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class ContainerTagsPluginTests
     {
         var reports = new RecordingProgress();
         using var source = new MeteredImageStream(MetadataFixtures.Tiff(littleEndian: true));
-        await GatheringTestInput.GatherAsync(new ContainerTagsPlugin(), ".tif", source, progress: reports);
+        await GatheringTestInput.GatherAsync(new ContainerTagsPlugin(XmpTestServices.Empty), ".tif", source, progress: reports);
 
         Assert.NotEmpty(reports.Fractions);
         Assert.Equal(1, reports.Fractions[^1]);
@@ -196,7 +196,7 @@ public sealed class ContainerTagsPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyTiffExtensions()
     {
-        var descriptor = new ContainerTagsPlugin();
+        var descriptor = new ContainerTagsPlugin(XmpTestServices.Empty);
 
         Assert.Equal([".tif", ".tiff"], descriptor.SupportedExtensions);
         Assert.Equal(["image/tiff"], descriptor.SupportedContentTypes);
@@ -234,7 +234,7 @@ public sealed class ContainerTagsPluginTests
         IXmpPacketReader? reader = null)
     {
         using var source = new MeteredImageStream(data);
-        var plugin = XmpTestServices.WithReader(new ContainerTagsPlugin(), reader ?? XmpTestServices.Reader);
+        var plugin = new ContainerTagsPlugin(new XmpTestServices(reader ?? XmpTestServices.Reader));
         return await GatheringTestInput.GatherAsync(plugin, extension, source);
     }
 

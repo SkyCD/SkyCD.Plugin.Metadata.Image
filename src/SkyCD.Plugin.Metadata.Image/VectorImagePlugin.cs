@@ -6,10 +6,11 @@ using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.Plugin.Metadata.Image.Parsing.Vector;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Provisioning;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class VectorImagePlugin : XmpMetadataConsumer, IMetadataGatherer
+public sealed class VectorImagePlugin(IPluginServiceContainer services) : XmpMetadataConsumer(services), IMetadataGatherer
 {
     public string SourceId => "skycd.image.document.metadata";
     public string DisplayName => "Vector Image";
