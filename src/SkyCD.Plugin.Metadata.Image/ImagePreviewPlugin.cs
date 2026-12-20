@@ -33,17 +33,13 @@ public sealed class ImagePreviewPlugin : IMetadataGatherer
     public bool IsSupported(MetadataGatheringInput input) =>
         input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     public IReadOnlyList<string> SupportedExtensions => ImageSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => ImageSchema.ContentTypes;
     public int GatheringPriority => 0;
     public bool IsOptIn => false;
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var data = await ImageSourceReader.ReadAllAsync(input.Stream, properties, options.MaxSourceBytes, cancellationToken)

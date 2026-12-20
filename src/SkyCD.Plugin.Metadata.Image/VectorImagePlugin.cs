@@ -17,10 +17,6 @@ public sealed class VectorImagePlugin(IPluginServiceContainer services) : XmpMet
     public bool IsSupported(MetadataGatheringInput input) =>
         input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     public IReadOnlyList<string> SupportedExtensions => Extensions;
     public IReadOnlyList<string> SupportedContentTypes => [];
     public int GatheringPriority => 0;
@@ -28,7 +24,7 @@ public sealed class VectorImagePlugin(IPluginServiceContainer services) : XmpMet
 
     internal static readonly string[] Extensions = [".svg", ".svgz", ".ai", ".eps", ".epsf", ".epsi", ".wmf", ".emf"];
 
-    public Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken) =>
+    public Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken) =>
         ContainerReader.GatherAsync(SourceId, input, properties, input => VectorImageReader.ReadMetadata(input, XmpReader), cancellationToken);
 }

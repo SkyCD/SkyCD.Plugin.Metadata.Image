@@ -20,19 +20,19 @@
       },
       "SkyCD.Plugin.Metadata.Xmp": {
         "type": "Direct",
-        "requested": "[0.1.6, 0.1.6]",
-        "resolved": "0.1.6",
-        "contentHash": "i7Rtc9WrPeUOKDA2jJsIBDPbjQItTpLvvMiiyQd/2wHKH598FY43Xk6uzX3VnfvzURR0KT0yG9C8jlhIa4YxHA==",
+        "requested": "[0.1.7, 0.1.7]",
+        "resolved": "0.1.7",
+        "contentHash": "fp1n6x+fonrHJ6kyI6OD6iM2mKYw8916bERV1R1xm8JMSJAUzYMidm9hWCx1q1YCW5/cHkF0sduGFIvj7bGrTg==",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.87]",
+          "SkyCD.SDK": "[3.0.0-alpha.113]",
           "XmpCore": "6.1.10.1"
         }
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.87, 3.0.0-alpha.87]",
-        "resolved": "3.0.0-alpha.87",
-        "contentHash": "ddQxYoTEeJu8R3N21e4RDzbdIfuuSyabG+HHoZv7AAf2aNXfAUUkol/6Ipgs9m2moChtP8K8gyRs2ILIDrIfNA=="
+        "requested": "[3.0.0-alpha.113, 3.0.0-alpha.113]",
+        "resolved": "3.0.0-alpha.113",
+        "contentHash": "56HyNim9qHJLFjYZmoSqhUNEAhKQCRQ+XCwK7p/bQU9aOlnuMgL2x3oFk2DLTeV+pXMkvlGmZJrgs1mrp/8afg=="
       },
       "xunit": {
         "type": "Direct",
@@ -329,8 +329,8 @@
           "PdfPig": "[0.1.16, )",
           "SkiaSharp": "[3.119.4, )",
           "SkyCD.Media.Imaging": "[0.1.0, )",
-          "SkyCD.Plugin.Metadata.Xmp": "[0.1.6, 0.1.6]",
-          "SkyCD.SDK": "[3.0.0-alpha.87, 3.0.0-alpha.87]",
+          "SkyCD.Plugin.Metadata.Xmp": "[0.1.7, 0.1.7]",
+          "SkyCD.SDK": "[3.0.0-alpha.113, 3.0.0-alpha.113]",
           "Svg.Skia": "[4.9.1, 4.9.1]"
         }
       }

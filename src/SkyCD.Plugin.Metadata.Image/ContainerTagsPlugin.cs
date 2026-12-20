@@ -23,10 +23,6 @@ public sealed class ContainerTagsPlugin(IPluginServiceContainer services) : XmpM
     public bool IsSupported(MetadataGatheringInput input) =>
         input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     private const int ProviderPriority = 10;
 
     /// <summary>Enough for the first IFD, its out-of-line values and an embedded XMP packet.</summary>
@@ -37,8 +33,8 @@ public sealed class ContainerTagsPlugin(IPluginServiceContainer services) : XmpM
     public int GatheringPriority => ProviderPriority;
     public bool IsOptIn => false;
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         if (RawImagePlugin.Extensions.Contains("." + input.FileExtension, StringComparer.OrdinalIgnoreCase))
         {
