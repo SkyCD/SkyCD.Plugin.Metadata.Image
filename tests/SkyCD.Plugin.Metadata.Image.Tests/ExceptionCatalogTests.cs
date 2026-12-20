@@ -13,7 +13,7 @@ public sealed class ExceptionCatalogTests
     {
         Assert.Single(typeof(ImageMetadataPlugin).GetConstructors());
         var registry = new RecordingTranslationService();
-        _ = new ImageMetadataPlugin(registry);
+        _ = new ImageMetadataPlugin(registry, XmpTestServices.Empty);
 
         var catalog = Assert.IsType<EmbeddedTranslationCatalog>(registry.Catalog);
         var yaml = Assert.IsType<string>(catalog.GetCatalog(culture));

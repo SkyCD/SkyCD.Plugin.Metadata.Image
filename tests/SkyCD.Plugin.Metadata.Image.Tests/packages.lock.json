@@ -329,6 +329,7 @@
           "PdfPig": "[0.1.16, )",
           "SkiaSharp": "[3.119.4, )",
           "SkyCD.Media.Imaging": "[0.1.0, )",
+          "SkyCD.Plugin.Metadata.Xmp": "[0.1.4, 0.1.4]",
           "SkyCD.SDK": "[3.0.0-alpha.87, 3.0.0-alpha.87]",
           "Svg.Skia": "[4.9.1, 4.9.1]"
         }

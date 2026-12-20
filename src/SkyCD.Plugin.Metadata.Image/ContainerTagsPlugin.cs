@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Capabilities.Provisioning;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -15,7 +16,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// The thumbnail decoder does not present these containers, so only a bounded header prefix is read: the
 /// carriers sit in the first IFD and early regions, which keeps a scan cheap on large TIFF files.
 /// </summary>
-public sealed class ContainerTagsPlugin : XmpMetadataConsumer, IMetadataGatherer
+public sealed class ContainerTagsPlugin(IPluginServiceContainer services) : XmpMetadataConsumer(services), IMetadataGatherer
 {
     public string SourceId => ImageSchema.ContainerTagsSchemaId;
     public string DisplayName => "Container Tags";

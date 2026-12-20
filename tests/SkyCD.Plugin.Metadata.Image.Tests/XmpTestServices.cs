@@ -5,18 +5,11 @@ using SkyCD.SDK.Capabilities.Provisioning;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
 
-internal sealed class XmpTestServices(IXmpPacketReader reader) : IPluginServiceContainer
+internal sealed class XmpTestServices(IXmpPacketReader? reader) : IPluginServiceContainer
 {
+    internal static IPluginServiceContainer Empty { get; } = new XmpTestServices(null);
+
     internal static IXmpPacketReader Reader { get; } = new XmpMetadataPlugin();
-
-    internal static T WithReader<T>(T plugin) where T : IRequiredPluginConsumer =>
-        WithReader(plugin, Reader);
-
-    internal static T WithReader<T>(T plugin, IXmpPacketReader reader) where T : IRequiredPluginConsumer
-    {
-        plugin.InitializeRequiredPlugin(new XmpTestServices(reader));
-        return plugin;
-    }
 
     public TService? GetService<TService>() where TService : class => reader as TService;
 }

@@ -21,11 +21,11 @@ public sealed class ContainerImageTests
     [Fact]
     public void DescriptorsKeepTheFamiliesAndSchemasStable()
     {
-        AssertPair(new RawImagePlugin(), new RawImagePreviewPlugin(), "skycd.image.raw.metadata",
+        AssertPair(new RawImagePlugin(XmpTestServices.Empty), new RawImagePreviewPlugin(), "skycd.image.raw.metadata",
             [".3fr", ".arw", ".cr2", ".crw", ".crx", ".dng", ".gpr", ".kdc", ".nef", ".orf", ".pef", ".raf", ".rw2", ".rwl", ".srw"]);
-        AssertPair(new PhotoshopDocumentPlugin(), new PhotoshopDocumentPreviewPlugin(),
+        AssertPair(new PhotoshopDocumentPlugin(XmpTestServices.Empty), new PhotoshopDocumentPreviewPlugin(),
             "skycd.image.document.metadata", [".psd", ".psb"]);
-        AssertPair(new VectorImagePlugin(), new VectorImagePreviewPlugin(),
+        AssertPair(new VectorImagePlugin(XmpTestServices.Empty), new VectorImagePreviewPlugin(),
             "skycd.image.document.metadata", [".svg", ".svgz", ".ai", ".eps", ".epsf", ".epsi", ".wmf", ".emf"]);
         AssertPair(new PaintDocumentPlugin(), new PaintDocumentPreviewPlugin(),
             "skycd.image.document.metadata", [".xcf", ".kra", ".ora", ".clip", ".afphoto", ".afdesign", ".afpub", ".aftemplate"]);
@@ -43,14 +43,14 @@ public sealed class ContainerImageTests
         BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(46), 1);
         jpeg.CopyTo(bytes, 74);
 
-        var metadata = await Extract(new PhotoshopDocumentPlugin(), ".psd", bytes);
+        var metadata = await Extract(new PhotoshopDocumentPlugin(XmpTestServices.Empty), ".psd", bytes);
         Assert.Equal(640L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         Assert.Equal(8L, Assert.IsType<long>(metadata[KnownPropertyKeys.BitDepth]));
         Assert.Equal("RGB", Assert.IsType<string>(metadata[KnownPropertyKeys.ColorMode]));
         AssertPreview(Assert.Single(await Preview(new PhotoshopDocumentPreviewPlugin(), ".psd", bytes)),
             "image/jpeg", 50, 20);
 
-        var psb = await Extract(new PhotoshopDocumentPlugin(), ".psb", PhotoshopHeader(2, 26));
+        var psb = await Extract(new PhotoshopDocumentPlugin(XmpTestServices.Empty), ".psb", PhotoshopHeader(2, 26));
         Assert.Equal("psb", Assert.IsType<string>(psb[KnownPropertyKeys.Format]));
     }
 
@@ -93,7 +93,7 @@ public sealed class ContainerImageTests
             svg = output.ToArray();
         }
 
-        var metadata = await Extract(new VectorImagePlugin(), extension, svg);
+        var metadata = await Extract(new VectorImagePlugin(XmpTestServices.Empty), extension, svg);
         Assert.Equal(800L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         Assert.Equal("Example", Assert.IsType<string>(metadata[KnownPropertyKeys.Title]));
         Assert.Equal("Half filled", Assert.IsType<string>(metadata[KnownPropertyKeys.Comment]));
@@ -123,7 +123,7 @@ public sealed class ContainerImageTests
               </metadata>
             </svg>
             """u8.ToArray();
-        var plugin = XmpTestServices.WithReader(new VectorImagePlugin(), reader);
+        var plugin = new VectorImagePlugin(new XmpTestServices(reader));
 
         var metadata = await Extract(plugin, ".svg", svg);
 
@@ -145,7 +145,7 @@ public sealed class ContainerImageTests
         pdf.AddPage(20, 20);
         var bytes = pdf.Build();
 
-        var metadata = await Extract(new VectorImagePlugin(), ".ai", bytes);
+        var metadata = await Extract(new VectorImagePlugin(XmpTestServices.Empty), ".ai", bytes);
         Assert.Equal("Vector drawing", Assert.IsType<string>(metadata[KnownPropertyKeys.Title]));
         Assert.Equal("Example artist", Assert.IsType<string>(metadata[KnownPropertyKeys.Author]));
         Assert.Equal(80L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
@@ -161,7 +161,7 @@ public sealed class ContainerImageTests
     public async Task PostScriptExtractsDscWithoutRendering(string extension)
     {
         var bytes = "%!PS-Adobe-3.0 EPSF-3.0\n%%Title: Sample\n%%Creator: Example\n%%BoundingBox: -10 20 100 60\n"u8.ToArray();
-        var metadata = await Extract(new VectorImagePlugin(), extension, bytes);
+        var metadata = await Extract(new VectorImagePlugin(XmpTestServices.Empty), extension, bytes);
         Assert.Equal(110L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         Assert.Equal("Sample", Assert.IsType<string>(metadata[KnownPropertyKeys.Title]));
         Assert.Empty(await Preview(new VectorImagePreviewPlugin(), extension, bytes));
@@ -255,7 +255,7 @@ public sealed class ContainerImageTests
     public async Task MetafileFrameProducesTwipDimensions(string extension)
     {
         var bytes = extension == ".wmf" ? PlaceableWmf() : EnhancedMetafile();
-        var metadata = await Extract(new VectorImagePlugin(), extension, bytes);
+        var metadata = await Extract(new VectorImagePlugin(XmpTestServices.Empty), extension, bytes);
         Assert.Equal(1440L, Assert.IsType<long>(metadata[KnownPropertyKeys.Width]));
         Assert.Equal(720L, Assert.IsType<long>(metadata[KnownPropertyKeys.Height]));
         var preview = await Preview(new VectorImagePreviewPlugin(), extension, bytes);
@@ -332,7 +332,7 @@ public sealed class ContainerImageTests
         var data = MetadataFixtures.TiffWithSubIfd(littleEndian: true, [],
             [Rational(0x829D, 28, 10), Rational(0x829A, 1, 400), Rational(0x920A, 355, 10)]);
 
-        var fields = await Extract(new RawImagePlugin(), ".dng", data);
+        var fields = await Extract(new RawImagePlugin(XmpTestServices.Empty), ".dng", data);
 
         Assert.Equal(2.8, Assert.IsType<double>(fields[KnownPropertyKeys.Aperture]));
         Assert.Equal(0.0025, Assert.IsType<double>(fields[KnownPropertyKeys.ExposureTime]));
@@ -342,7 +342,7 @@ public sealed class ContainerImageTests
     [Fact]
     public async Task TruncatedSourcesAndUnavailableArtifactsDoNotFailExtraction()
     {
-        Assert.Empty(await Extract(new RawImagePlugin(), ".nef", [1, 2]));
+        Assert.Empty(await Extract(new RawImagePlugin(XmpTestServices.Empty), ".nef", [1, 2]));
         Assert.Empty(await Preview(new RawImagePreviewPlugin(), ".nef", [1, 2]));
         Assert.Empty(await Extract(new PaintDocumentPlugin(), ".clip", "SQLite format 3\0"u8.ToArray()));
         Assert.Empty(await Preview(new VectorImagePreviewPlugin(), ".svg", "<svg>"u8.ToArray()));
@@ -354,7 +354,7 @@ public sealed class ContainerImageTests
         using var source = new MeteredImageStream([1]);
         var token = new CancellationToken(canceled: true);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            GatheringTestInput.GatherAsync(new RawImagePlugin(), ".dng", source, token: token));
+            GatheringTestInput.GatherAsync(new RawImagePlugin(XmpTestServices.Empty), ".dng", source, token: token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             GatheringTestInput.GatherAsync(new PaintDocumentPreviewPlugin(), ".xcf", source, token: token));
     }
@@ -376,8 +376,8 @@ public sealed class ContainerImageTests
             (".dng", true) => new RawImagePreviewPlugin(),
             (".psb", true) => new PhotoshopDocumentPreviewPlugin(),
             (_, true) => new PaintDocumentPreviewPlugin(),
-            (".dng", false) => new RawImagePlugin(),
-            (".psb", false) => new PhotoshopDocumentPlugin(),
+            (".dng", false) => new RawImagePlugin(XmpTestServices.Empty),
+            (".psb", false) => new PhotoshopDocumentPlugin(XmpTestServices.Empty),
             _ => new PaintDocumentPlugin()
         };
 
