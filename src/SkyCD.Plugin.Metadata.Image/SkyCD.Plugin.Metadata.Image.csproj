@@ -2,7 +2,7 @@
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
-        <PackageReference Include="SkyCD.Plugin.Metadata.Xmp" Version="[0.1.6]" ExcludeAssets="runtime" />
+        <PackageReference Include="SkyCD.Plugin.Metadata.Xmp" Version="[$(SkyCdXmpVersion)]" ExcludeAssets="runtime" />
     </ItemGroup>
     <ItemGroup>
         <!-- Shared with the other preview plugins: one bounded cover pipeline and one encode helper. -->
@@ -44,7 +44,7 @@
         <InternalsVisibleTo Include="SkyCD.Plugin.Metadata.Image.Tests"/>
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.8</Version>
+        <Version>0.1.9</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Image</PackageProjectUrl>

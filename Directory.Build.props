@@ -1,1 +1,7 @@
-<Project><PropertyGroup><SkyCdSdkVersion>3.0.0-alpha.87</SkyCdSdkVersion><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup></Project>
+<Project>
+    <PropertyGroup>
+        <SkyCdSdkVersion>3.0.0-alpha.113</SkyCdSdkVersion>
+        <SkyCdXmpVersion>0.1.7</SkyCdXmpVersion>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    </PropertyGroup>
+</Project>
