@@ -1,11 +1,11 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.IO;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.Image.Tests;
@@ -21,8 +21,8 @@ public sealed class PackagedSvgzTests
         var entryPath = Environment.GetEnvironmentVariable(PackageEntryVariable)!;
         var context = new PackagedPluginLoadContext(entryPath);
         var plugin = context.LoadFromAssemblyPath(entryPath);
-        var metadata = (IMetadataGatherer)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePlugin", true)!, XmpTestServices.Empty)!;
-        var preview = (IMetadataGatherer)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePreviewPlugin", true)!)!;
+        var metadata = (IMetadataGathererCapability)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePlugin", true)!, XmpTestServices.Empty)!;
+        var preview = (IMetadataGathererCapability)Activator.CreateInstance(plugin.GetType(assemblyName + ".VectorImagePreviewPlugin", true)!)!;
         var svg = """
             <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="blue"/></svg>
             """u8.ToArray();
@@ -68,7 +68,7 @@ public sealed class PackagedSvgzTests
 
         protected override Assembly? Load(AssemblyName assemblyName)
         {
-            if (assemblyName.Name == typeof(IMetadataGatherer).Assembly.GetName().Name)
+            if (assemblyName.Name == typeof(IMetadataGathererCapability).Assembly.GetName().Name)
             {
                 return null;
             }

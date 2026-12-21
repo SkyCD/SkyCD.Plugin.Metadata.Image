@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -9,7 +9,7 @@ using MetadataExtractor.Formats.Iptc;
 using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.Xmp;
-using SkyCD.SDK.Capabilities.Media;
+
 using XmpCore;
 using XmpCore.Options;
 using MetadataDirectory = MetadataExtractor.Directory;

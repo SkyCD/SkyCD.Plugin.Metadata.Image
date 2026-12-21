@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 namespace SkyCD.Plugin.Metadata.Image.Parsing;
 
 internal static class ContainerReader

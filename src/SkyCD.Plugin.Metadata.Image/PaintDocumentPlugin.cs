@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.Plugin.Metadata.Image.Parsing.Paint;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class PaintDocumentPlugin : IMetadataGatherer
+public sealed class PaintDocumentPlugin : IMetadataGathererCapability
 {
     public string SourceId => "skycd.image.document.metadata";
     public string DisplayName => "Paint Document";

@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.Plugin.Metadata.Image.Parsing.Photoshop;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class PhotoshopDocumentPreviewPlugin : IMetadataGatherer
+public sealed class PhotoshopDocumentPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => "skycd.image.container.preview";
     public string DisplayName => "Photoshop Document Preview";

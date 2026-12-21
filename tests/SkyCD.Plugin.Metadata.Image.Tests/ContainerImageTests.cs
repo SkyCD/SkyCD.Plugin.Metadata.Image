@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Buffers.Binary;
@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using ImageMagick;
 using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.Metadata.Image.Parsing;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using Xunit;
 using XmpPacketMetadata = SkyCD.Plugin.Metadata.Xmp.Models.XmpPacketMetadata;
 
@@ -372,7 +372,7 @@ public sealed class ContainerImageTests
     public async Task LargeSourcesNeverReadPastTheFormatCap(string extension, bool preview, int mebibytes)
     {
         using var source = new SparseImageStream();
-        IMetadataGatherer provider = (extension, preview) switch
+        IMetadataGathererCapability provider = (extension, preview) switch
         {
             (".dng", true) => new RawImagePreviewPlugin(),
             (".psb", true) => new PhotoshopDocumentPreviewPlugin(),
@@ -448,13 +448,13 @@ public sealed class ContainerImageTests
         entry.Write(bytes);
     }
 
-    private static async Task<Dictionary<string, object>> Extract(IMetadataGatherer capability, string extension, byte[] bytes)
+    private static async Task<Dictionary<string, object>> Extract(IMetadataGathererCapability capability, string extension, byte[] bytes)
     {
         using var stream = new MemoryStream(bytes, writable: false);
         return await GatheringTestInput.GatherAsync(capability, extension, stream);
     }
 
-    private static async Task<byte[][]> Preview(IMetadataGatherer capability, string extension, byte[] bytes)
+    private static async Task<byte[][]> Preview(IMetadataGathererCapability capability, string extension, byte[] bytes)
     {
         var properties = await Extract(capability, extension, bytes);
         return properties.TryGetValue(KnownPropertyKeys.Thumbnail, out var image)
@@ -469,7 +469,7 @@ public sealed class ContainerImageTests
         Assert.Equal((width, height), ImageFixtures.Dimensions(artifact));
     }
 
-    private static void AssertPair(IMetadataGatherer metadata, IMetadataGatherer preview,
+    private static void AssertPair(IMetadataGathererCapability metadata, IMetadataGathererCapability preview,
         string schema, string[] extensions)
     {
         foreach (var extension in extensions)

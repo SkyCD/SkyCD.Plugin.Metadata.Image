@@ -1,5 +1,5 @@
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Provisioning;
+
+using SkyCD.SDK.Plugins;
 using IXmpPacketReader = SkyCD.Plugin.Metadata.Xmp.Parsing.IXmpPacketReader;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing;

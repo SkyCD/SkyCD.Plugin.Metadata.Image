@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Buffers.Binary;
 using System.Globalization;
@@ -12,7 +12,7 @@ using System.Xml.Linq;
 using ImageMagick;
 using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.SDK.Capabilities.Media;
+
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing.Paint;
