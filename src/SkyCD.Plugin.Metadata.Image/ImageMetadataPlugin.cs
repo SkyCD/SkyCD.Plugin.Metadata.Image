@@ -1,12 +1,11 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Provisioning;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
+using SkyCD.SDK.Plugins;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -18,7 +17,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// rather than the stored one; the stored orientation and the rotation needed to reach it are published
 /// alongside, followed by the keywords, comment and rating the file itself carries.
 /// </summary>
-public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGatherer
+public sealed class ImageMetadataPlugin : XmpMetadataConsumer, IMetadataGathererCapability
 {
     public string SourceId => ImageSchema.MetadataSchemaId;
     public string DisplayName => "Image Metadata";

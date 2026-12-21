@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Buffers.Binary;
 using System.IO;
@@ -10,7 +10,7 @@ using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.Iptc;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.SDK.Capabilities.Media;
+
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;
 using IXmpPacketReader = SkyCD.Plugin.Metadata.Xmp.Parsing.IXmpPacketReader;
 

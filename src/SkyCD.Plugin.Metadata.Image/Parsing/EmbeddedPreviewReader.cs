@@ -2,7 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Threading;
 using SkiaSharp;
-using SkyCD.SDK.Capabilities.Media;
+
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing;

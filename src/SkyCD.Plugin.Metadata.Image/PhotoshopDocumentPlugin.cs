@@ -5,12 +5,12 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.Plugin.Metadata.Image.Parsing.Photoshop;
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Provisioning;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
+using SkyCD.SDK.Plugins;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class PhotoshopDocumentPlugin(IPluginServiceContainer services) : XmpMetadataConsumer(services), IMetadataGatherer
+public sealed class PhotoshopDocumentPlugin(IPluginServiceContainer services) : XmpMetadataConsumer(services), IMetadataGathererCapability
 {
     public string SourceId => "skycd.image.document.metadata";
     public string DisplayName => "Photoshop Document";

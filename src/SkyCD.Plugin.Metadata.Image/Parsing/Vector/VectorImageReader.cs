@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Buffers.Binary;
 using System.Globalization;
@@ -15,7 +15,7 @@ using Docnet.Core.Models;
 using ImageMagick;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.SDK.Capabilities.Media;
+
 using Svg.Skia;
 using UglyToad.PdfPig;
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;

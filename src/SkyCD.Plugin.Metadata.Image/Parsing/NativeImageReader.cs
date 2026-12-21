@@ -8,7 +8,7 @@ using ImageMagick.Formats;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Image.Exceptions;
 using SkyCD.Plugin.Metadata.Image.Models;
-using SkyCD.SDK.Capabilities.Media;
+
 using static SkyCD.Plugin.Metadata.Image.Parsing.ContainerReader;
 
 namespace SkyCD.Plugin.Metadata.Image.Parsing;

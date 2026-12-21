@@ -1,9 +1,9 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 
@@ -14,7 +14,7 @@ namespace SkyCD.Plugin.Metadata.Image;
 /// the frame count stays available through <see cref="ImageMetadataPlugin"/> so a host can label the preview
 /// as a still from an animation. The original is only ever read, never modified.
 /// </summary>
-public sealed class ImagePreviewPlugin : IMetadataGatherer
+public sealed class ImagePreviewPlugin : IMetadataGathererCapability
 {
     private readonly ImagePluginOptions options;
 

@@ -1,8 +1,8 @@
 using System;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System.Collections.Generic;
 using SkyCD.Plugin.Metadata.Image.Parsing;
-using SkyCD.SDK.Capabilities.Media;
+
 
 namespace SkyCD.Plugin.Metadata.Image.Models;
 

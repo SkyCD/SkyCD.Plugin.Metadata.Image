@@ -1,9 +1,9 @@
 using System.Linq;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Text;
 using SkyCD.Plugin.Metadata.Image.Parsing;
-using SkyCD.SDK.Capabilities.Media;
+
 using Xunit;
 using XmpPacketMetadata = SkyCD.Plugin.Metadata.Xmp.Models.XmpPacketMetadata;
 

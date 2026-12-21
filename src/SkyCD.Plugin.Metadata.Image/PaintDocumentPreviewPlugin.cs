@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Image.Models;
 using SkyCD.Plugin.Metadata.Image.Parsing;
 using SkyCD.Plugin.Metadata.Image.Parsing.Paint;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 
 namespace SkyCD.Plugin.Metadata.Image;
 
-public sealed class PaintDocumentPreviewPlugin : IMetadataGatherer
+public sealed class PaintDocumentPreviewPlugin : IMetadataGathererCapability
 {
     public PaintDocumentPreviewPlugin() => NativeImageReader.EnsureInitialized();
 
